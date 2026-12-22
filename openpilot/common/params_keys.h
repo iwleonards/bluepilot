@@ -426,6 +426,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"BPCustSoundsSelection", {PERSISTENT | BACKUP, INT, "0"}},  // 0=Comma 4, 1=Comma 3x, 2=Tesla
     {"BpShowLateralControl", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"BPShowSteerAtLimit", {PERSISTENT | BACKUP, BOOL, "0"}},  // the quiet "Steering at Limit" note: a Ford's steering module at its limit in a turn the car still makes (#658)
+    {"BPSpeedDelay", {PERSISTENT | BACKUP, BOOL, "0"}},  // stock speed-dependent lateral delay on Ford vehicles (bluepilot/selfdrive/modeld/speed_delay.py)
     {"BPLaneChangeBlinkerHold", {PERSISTENT | BACKUP, BOOL, "0"}},  // BluePilot: TRON holds the blinker through openpilot's lane change; off by default
     {"BPLaneChangeEase", {PERSISTENT | BACKUP, BOOL, "0"}},  // BluePilot: a softer start to openpilot's lane changes (lane_change_ease.py)
     {"BPLaneNudge", {PERSISTENT | BACKUP, BOOL, "0"}},  // BluePilot: move over for trucks (read when radard starts; needs Blendful)
