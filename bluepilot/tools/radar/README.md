@@ -8,7 +8,7 @@ The code on the car lives in `bluepilot/selfdrive/controls/radar/`:
 | `lane_nudge.py` | The policy: which vehicle counts, how long it is, how close its near edge is to our lane line, how far to move and how fast. Pure logic on plain values. |
 | `radard_bp.py` | The radard loop used when `BPLaneNudge` is on: runs the tracker and the policy and publishes `laneNudgeBP`. RadarD still gets `radarTracks` exactly as stock radard gets it, so leads do not change. |
 
-`openpilot/selfdrive/controls/radard.py` hands over to `radard_bp.main()` when `lane_nudge_enabled(CP)` (CAN-FD Ford, radar present,
+`openpilot/selfdrive/controls/radard.py` hands over to `radard_bp.main()` when `lane_nudge_enabled(CP)` (CAN-FD Ford,
 `BPLaneNudge` set when radard starts). With the setting off, nothing changes.
 
 modeld reads `laneNudgeBP` and passes the offset to Blendful (`nudge=`), which centers on lane center + offset. controlsd_ext copies

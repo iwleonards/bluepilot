@@ -3,7 +3,11 @@ import inspect
 import unittest
 
 import openpilot.selfdrive.controls.radard as radard
+from opendbc.car.ford.interface import CarInterface
+from opendbc.car.ford.values import CAR
 from openpilot.bluepilot.selfdrive.controls.radar import radard_bp
+from openpilot.common.params import Params
+from openpilot.selfdrive.ui.bp.lib.vehicle_support import canfd_radar_supported
 
 
 def _stock_services() -> list[str]:
@@ -31,6 +35,21 @@ class TestRadardBP(unittest.TestCase):
         check[s] = False
         self.assertFalse(sm.all_checks(), s)
         check[s] = True
+
+  def test_runs_on_every_car_the_menu_offers_it_on(self):
+    """With Move Over for Trucks on, radard runs it on the cars the settings menus offer it on, and on no other. The
+    2024-26 F-150 has the front radar on bus 1 but no radar DBC (radarUnavailable), and the menus offer it there."""
+    params = Params()
+    params.put_bool("BPLaneNudge", True, block=True)
+    self.addCleanup(params.remove, "BPLaneNudge")
+    for car in CAR:
+      with self.subTest(car=car):
+        CP = CarInterface.get_non_essential_params(car)
+        self.assertEqual(radard_bp.lane_nudge_enabled(CP), canfd_radar_supported(CP))
+
+  def test_off_with_the_setting_off(self):
+    Params().put_bool("BPLaneNudge", False, block=True)
+    self.assertFalse(radard_bp.lane_nudge_enabled(CarInterface.get_non_essential_params(CAR.FORD_F_150_MK14_5)))
 
 
 if __name__ == "__main__":

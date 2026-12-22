@@ -22,8 +22,10 @@ NUDGE_SERVICES = ['carControl', 'modelDataV2SP']  # read by the nudge only
 
 
 def lane_nudge_enabled(CP) -> bool:
-  """A CAN-FD Ford with a radar and BPLaneNudge on. Read once, when radard starts."""
-  if CP.brand != 'ford' or not (CP.flags & FordFlags.CANFD) or CP.radarUnavailable:
+  """A CAN-FD Ford and BPLaneNudge on. Read once, when radard starts. Not CP.radarUnavailable: that says whether radard's
+  lead track has a source, and the 16-byte (TRON) Fords have none, though their front radar is on the radar bus. With no
+  radar there, the tracker is never ready and there is no nudge (gate 9)."""
+  if CP.brand != 'ford' or not (CP.flags & FordFlags.CANFD):
     return False
   return Params().get_bool(PARAM)
 
