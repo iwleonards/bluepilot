@@ -9,6 +9,10 @@ from openpilot.common.constants import CV
 SPEED_DELAY = {
   "FORD_EXPLORER_MK6": ((12., 20., 28.), (0.50, 0.40, 0.30)),
   "FORD_F_150_MK14": ((10., 20., 35., 60., 100.), (0.46, 0.38, 0.31, 0.26, 0.22)),
+  # 2024-26: the 2021-23's low-speed numbers, then level. On Database Tuning an ARX fit of request to yaw gave 0.31-0.32 s
+  # from 15 to 50 mph on both yaw sensors.
+  # ponytail: above 50 mph is held, not measured on Database Tuning; refit from the first highway drive
+  "FORD_F_150_MK14_5": ((10., 20., 35.), (0.46, 0.38, 0.31)),
 }
 LOW_SPEED_OFFSET = ((10., 20., 35., 60.), (0.22, 0.14, 0.07, 0.))
 
