@@ -36,6 +36,7 @@ from openpilot.common.params import Params
 from openpilot.common.hardware.usb import cable_connected, usb_host_connected
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.bluepilot.selfdrive.modeld.speed_delay import resolve_speed_delay
+from openpilot.common.bluepilot import is_bluepilot
 from openpilot.common.realtime import config_realtime_process, DT_MDL
 from openpilot.common.transformations.camera import DEVICE_CAMERAS
 from openpilot.system.camerad.cameras.nv12_info import get_nv12_info
