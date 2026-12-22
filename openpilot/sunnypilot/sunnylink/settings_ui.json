@@ -2993,6 +2993,12 @@
           ]
         },
         {
+          "key": "BPLaneChangeEase",
+          "widget": "toggle",
+          "title": "[BlueCruise Emulation] Softer Lane Change Start",
+          "description": "Above 34 mph, build into a lane change over about a second instead of half a second. It only slows the start; steering back is never held. Some driving models already start gently and won't feel different."
+        },
+        {
           "key": "BPLaneNudge",
           "widget": "toggle",
           "needs_onroad_cycle": true,

@@ -1,5 +1,5 @@
 """BluePilot MICI: BlueCruise Emulation panel: the BlueCruise display on the cluster, lane changes on it, holding the
-blinker through a lane change, one-tap lane changes, and Move Over for Trucks. Settings a car can't use are grayed with a
+blinker through a lane change, one-tap lane changes, softer lane changes, and Move Over for Trucks. Settings a car can't use are grayed with a
 note (vehicle_support.py), and Move Over for Trucks without Blendful running."""
 
 from collections.abc import Callable
@@ -22,6 +22,7 @@ class BlueCruiseLayoutMici(NavScroller):
     self.lane_change_cluster = BigParamControlBP("Show Lane Changes on Cluster", "BPLaneChangeCluster")
     self.blinker_hold = BigParamControlBP("Hold Blinker Through Lane Change", "BPLaneChangeBlinkerHold")
     self.lane_change_on_tap = BigParamControlBP("Change Lanes After One Tap", "BPLaneChangeOnTap")
+    self.lane_change_ease = BigParamControlBP("Softer Lane Change Start", "BPLaneChangeEase")
     self.lane_nudge = BigParamControlBP("Move Over for Trucks", "BPLaneNudge")
     self._cluster_supported = True
     self._hold_supported = True
@@ -38,6 +39,7 @@ class BlueCruiseLayoutMici(NavScroller):
       self.lane_change_cluster,
       self.blinker_hold,
       self.lane_change_on_tap,
+      self.lane_change_ease,
       self.lane_nudge,
     ])
 
@@ -46,6 +48,7 @@ class BlueCruiseLayoutMici(NavScroller):
       ("BPLaneChangeCluster", self.lane_change_cluster),
       ("BPLaneChangeBlinkerHold", self.blinker_hold),
       ("BPLaneChangeOnTap", self.lane_change_on_tap),
+      ("BPLaneChangeEase", self.lane_change_ease),
       ("BPLaneNudge", self.lane_nudge),
     )
 

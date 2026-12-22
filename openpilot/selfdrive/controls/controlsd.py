@@ -147,6 +147,8 @@ class Controls(ControlsExt):
       new_desired_curvature = self.sm['lateralManeuverPlan'].desiredCurvature if CC.latActive else self.curvature
     else:
       new_desired_curvature = model_v2.action.desiredCurvature if CC.latActive else self.curvature
+    # BluePilot: a softer lane-change start
+    new_desired_curvature = self.ease_lane_change(new_desired_curvature, CS.vEgo, model_v2.meta, CC.latActive)
     # BluePilot: the plan stays inside the lateral acceleration the Ford steering module gives at this speed
     self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll,
                                                                self.lateral_accel_limit(self.sm))

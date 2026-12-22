@@ -14,6 +14,7 @@ from openpilot.common.params import Params, UnknownKeyName
 from openpilot.common.swaglog import cloudlog
 from openpilot.sunnypilot import PARAMS_UPDATE_PERIOD
 from openpilot.sunnypilot.livedelay.helpers import get_lat_delay
+from openpilot.bluepilot.selfdrive.controls.lane_change_ease import LaneChangeEase  # BluePilot
 from openpilot.sunnypilot.modeld_v2.modeld_base import ModelStateBase
 from openpilot.sunnypilot.selfdrive.controls.lib.blinker_pause_lateral import BlinkerPauseLateral
 from openpilot.sunnypilot.selfdrive.controls.lib.latcontrol_torque_v0 import LatControlTorque as LatControlTorqueV0
@@ -33,6 +34,8 @@ class ControlsExt(ModelStateBase):
     self._param_update_time: float = 0.0
     self._bp_unknown_keys_logged: set[str] = set()  # BluePilot: see read_params
     self.blinker_pause_lateral = BlinkerPauseLateral()
+    self.lane_change_ease = LaneChangeEase()  # BluePilot: a softer lane-change start
+    self.lane_change_ease_on = False
     self.lat_active = False
     self._lead_frame = -1
     self._leads: tuple[dict, dict] = ({}, {})
@@ -53,11 +56,17 @@ class ControlsExt(ModelStateBase):
   def get_params_sp(self, sm: messaging.SubMaster) -> None:
     if time.monotonic() - self._param_update_time > PARAMS_UPDATE_PERIOD:
       self.blinker_pause_lateral.get_params()
+      self.lane_change_ease_on = self.params.get_bool("BPLaneChangeEase")  # BluePilot
 
       if self.CP.lateralTuning.which() == 'torque':
         self.lat_delay = get_lat_delay(self.params, sm["lateralDelay"].lateralDelay)
 
       self._param_update_time = time.monotonic()
+
+  def ease_lane_change(self, curvature: float, v_ego: float, meta, lat_active: bool) -> float:
+    """BluePilot: the plan's curvature with a softer lane-change start, when BPLaneChangeEase is on."""
+    eased = self.lane_change_ease.update(curvature, v_ego, meta.laneChangeState, meta.laneChangeDirection, lat_active)
+    return eased if self.lane_change_ease_on else curvature
 
   def get_lat_active(self, sm: messaging.SubMaster) -> bool:
     self.lat_active = self._get_lat_active(sm)

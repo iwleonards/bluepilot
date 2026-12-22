@@ -427,6 +427,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"BpShowLateralControl", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"BPShowSteerAtLimit", {PERSISTENT | BACKUP, BOOL, "0"}},  // the quiet "Steering at Limit" note: a Ford's steering module at its limit in a turn the car still makes (#658)
     {"BPLaneChangeBlinkerHold", {PERSISTENT | BACKUP, BOOL, "0"}},  // BluePilot: TRON holds the blinker through openpilot's lane change; off by default
+    {"BPLaneChangeEase", {PERSISTENT | BACKUP, BOOL, "0"}},  // BluePilot: a softer start to openpilot's lane changes (lane_change_ease.py)
     {"BPLaneNudge", {PERSISTENT | BACKUP, BOOL, "0"}},  // BluePilot: move over for trucks (read when radard starts; needs Blendful)
     {"BPShowLaneShift", {PERSISTENT | BACKUP, BOOL, "1"}},  // BluePilot: show Move Over for Trucks' shift onroad (laneNudgeBP)
     {"BPLaneChangeOnTap", {PERSISTENT | BACKUP, BOOL, "0"}},  // BluePilot: with the hold, a tap changes lanes once the blind spot clears
