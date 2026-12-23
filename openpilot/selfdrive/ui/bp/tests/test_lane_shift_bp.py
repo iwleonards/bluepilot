@@ -183,7 +183,7 @@ class TestIndicator(unittest.TestCase):
 
   def test_no_service_in_the_submaster(self):
     sm = FakeSM(**NUDGING_LEFT)
-    sm.data = {}
+    sm.data = sm.recv_frame = {}  # a SubMaster has neither for a service it does not read
     ind = LaneShiftIndicator(FakeParams(True))
     for t in (0.0, 0.1, 0.2):
       ind.update(sm, 0, now=t)

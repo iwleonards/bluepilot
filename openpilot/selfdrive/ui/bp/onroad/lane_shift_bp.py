@@ -173,7 +173,7 @@ def panel_rect(wheel: rl.Rectangle, dev_ui_right: bool, scale: float = 1.0) -> r
 
 def _fresh(sm, started_frame: int) -> bool:
   """A laneNudgeBP from this drive that is still arriving and valid (radard_bp sends an invalid one after a failure)."""
-  return (SERVICE in sm.data and sm.recv_frame.get(SERVICE, 0) > started_frame and bool(sm.alive.get(SERVICE))
+  return (sm.recv_frame.get(SERVICE, 0) > started_frame and bool(sm.alive.get(SERVICE))
           and bool(sm.valid.get(SERVICE)))
 
 

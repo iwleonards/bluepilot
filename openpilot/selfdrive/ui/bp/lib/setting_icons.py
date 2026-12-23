@@ -22,6 +22,8 @@ _BP = {
   "BPLaneChangeCluster": "lane_change",
   "BPLaneChangeBlinkerHold": "turn",
   "BPLaneChangeOnTap": "blindspot",
+  "BPLaneChangeEase": "lane_change",
+  "BPLaneNudge": "lane_position",
   # Audio
   "BPUseCustomSounds": "speaker",
   "BPCustSoundsSelection": "sound",
