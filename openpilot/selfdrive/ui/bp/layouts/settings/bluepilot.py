@@ -121,8 +121,8 @@ class BluePilotLayout(Widget):
       ("BPShowLaneShift", self._show_lane_shift),
       ("FordPrefSteerAngleCurvature", self._steer_angle_curvature),
       ("BPCarGps", self._car_gps),
-      ("FordPrefCanFdRadarLeads", self._canfd_radar_leads),
       ("BPCabinBrightness", self._cabin_brightness),
+      ("FordPrefCanFdRadarLeads", self._canfd_radar_leads),
       ("BPDisableLaneLineStatusColor", self._disable_lane_line_status_color),
       ("BPHideCameraView", self._hide_camera_view),
       ("BPParkSensors", self._park_sensors),
@@ -143,6 +143,7 @@ class BluePilotLayout(Widget):
       ("BPAnimateSteeringWheel", self._animate_steering_wheel),
       ("BPShowWheelHand", self._show_wheel_hand),
       ("BPUseCustomSounds", self._use_custom_sounds),
+      ("BPShowRadarTracks", self._show_radar_tracks),
       ("FordPrefShowRadarLeadOverlay", self._show_ford_radar_overlay),
       ("FordPrefHybridBatteryStatus", self._show_hybrid_battery_status),
       ("FordPrefHybridPowerFlow", self._show_hybrid_power_flow),
@@ -260,21 +261,6 @@ class BluePilotLayout(Widget):
       enabled=lambda: car_gps_supported(ui_state.CP),
     )
 
-    # Ford Radar Leads: the CAN FD front radar's own detections as lead tracks (opendbc radar_canfd.py). Read at car
-    # start, so changed offroad only
-    self._canfd_radar_leads = toggle_item(
-      lambda: tr("Ford Radar Leads"),
-      self._vehicle_note("canfd_radar", lambda: tr(
-        "Use the front radar's own detections as lead tracks instead of the camera's single object. openpilot still " +
-        "matches them to the driving model's lead, as on every radar car. CAN FD Fords. Where the radar's mounting " +
-        "isn't on record, the camera's object is used until a turn early in each drive confirms the radar's left and " +
-        "right. Off by default and still being road-tested. Applies the next time the car starts.")),
-      initial_state=self._safe_get_bool(self._params, "FordPrefCanFdRadarLeads"),
-      callback=lambda state: self._toggle_callback(state, "FordPrefCanFdRadarLeads"),
-      icon=bp_list_icon("radar"),
-      enabled=lambda: "canfd_radar" not in self._unsupported and ui_state.is_offroad(),
-    )
-
     # At night the screen follows the dash dimmer (bp/lib/cabin_brightness.py)
     self._cabin_brightness = toggle_item(
       lambda: tr("Match Dash Brightness"),
@@ -301,6 +287,21 @@ class BluePilotLayout(Widget):
       icon=bp_list_icon("ev_battery"),
     )
     self._dc_charge_screen.action_item.set_enabled(lambda: "dc_charge" not in self._unsupported)
+
+    # Ford Radar Leads: the CAN FD front radar's own detections as lead tracks (opendbc radar_canfd.py). Read at car
+    # start, so changed offroad only
+    self._canfd_radar_leads = toggle_item(
+      lambda: tr("Ford Radar Leads"),
+      self._vehicle_note("canfd_radar", lambda: tr(
+        "Use the front radar's own detections as lead tracks instead of the camera's single object. openpilot still " +
+        "matches them to the driving model's lead, as on every radar car. CAN FD Fords. Where the radar's mounting " +
+        "isn't on record, the camera's object is used until a turn early in each drive confirms the radar's left and " +
+        "right. Off by default and still being road-tested. Applies the next time the car starts.")),
+      initial_state=self._safe_get_bool(self._params, "FordPrefCanFdRadarLeads"),
+      callback=lambda state: self._toggle_callback(state, "FordPrefCanFdRadarLeads"),
+      icon=bp_list_icon("radar"),
+      enabled=lambda: "canfd_radar" not in self._unsupported and ui_state.is_offroad(),
+    )
 
     # Lane line status color toggle (issue #109: option to keep lane lines grey instead of green when engaged)
     self._disable_lane_line_status_color = toggle_item(
@@ -560,6 +561,14 @@ class BluePilotLayout(Widget):
       callback=self._set_custom_sound_selection,
       selected_index=custom_sound_idx,
       icon=bp_list_icon("sound")
+    )
+
+    self._show_radar_tracks = toggle_item(
+      lambda: tr("Show Radar Tracks"),
+      lambda: tr("Mark additional radar returns with small rings. These may include roadside objects. Requires a source with multiple tracks."),
+      initial_state=self._safe_get_bool(self._params, "BPShowRadarTracks"),
+      callback=lambda state: self._toggle_callback(state, "BPShowRadarTracks"),
+      icon=bp_list_icon("radar"),
     )
 
     # Ford radar lead overlay toggle
@@ -1084,13 +1093,13 @@ class BluePilotLayout(Widget):
 
     lateral_section = [lateral_header] + lateral_items + [angle_header] + angle_items + [curv_header] + curv_items
 
-    vehicle_section = _section(tr("Vehicle"), tr("Pinion yaw sensor, car GPS, radar leads, dash brightness, DC charge screen, 12V battery"),
+    vehicle_section = _section(tr("Vehicle"), tr("Pinion yaw sensor, car GPS, dash brightness, DC charge screen, radar leads, 12V battery"),
                                sp_icons + "icon_vehicle.png", [
       self._steer_angle_curvature,
       self._car_gps,
-      self._canfd_radar_leads,
       self._cabin_brightness,
       self._dc_charge_screen,
+      self._canfd_radar_leads,
       self._vbatt_pause_charging,
       self._fw_report_btn,
     ])
@@ -1150,6 +1159,7 @@ class BluePilotLayout(Widget):
         self._show_ford_radar_overlay,
         self._radar_overlay_size_btn,
         self._radar_overlay_style_btn,
+        self._show_radar_tracks,
         self._show_hybrid_battery_status,
         self._show_hybrid_power_flow,
         self._hybrid_gauge_size_btn,
@@ -1302,8 +1312,8 @@ class BluePilotLayout(Widget):
                                                       ("power_flow", power_flow_supported(ui_state.CP)),
                                                       ("cluster", cluster_display_supported(ui_state.CP)),
                                                       ("blinker_hold", blinker_hold_supported(ui_state.CP)),
-                                                      ("canfd_radar", canfd_radar_supported(ui_state.CP)),
                                                       ("cabin_brightness", cabin_brightness_supported(ui_state.CP)),
+                                                      ("canfd_radar", canfd_radar_supported(ui_state.CP)),
                                                       ("dc_charge", dc_charge_supported(ui_state.CP))) if not supported}
 
     # Refresh toggles from params to mirror external changes (use fresh for params we just wrote)

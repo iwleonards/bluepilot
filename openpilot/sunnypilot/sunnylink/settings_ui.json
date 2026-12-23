@@ -3046,18 +3046,6 @@
           "description": "Use the car's built-in GPS when the device has no GPS fix or only a weak one, for example behind a windshield film that blocks GPS. CAN FD Fords only."
         },
         {
-          "key": "FordPrefCanFdRadarLeads",
-          "widget": "toggle",
-          "needs_onroad_cycle": true,
-          "title": "[Vehicle] Ford Radar Leads",
-          "description": "Use the front radar's own detections as lead tracks instead of the camera's single object. openpilot still matches them to the driving model's lead, as on every radar car. CAN FD Fords. Where the radar's mounting isn't on record, the camera's object is used until a turn early in each drive confirms the radar's left and right. Off by default and still being road-tested. Applies the next time the car starts.",
-          "enablement": [
-            {
-              "type": "offroad_only"
-            }
-          ]
-        },
-        {
           "key": "BPCabinBrightness",
           "widget": "toggle",
           "title": "[Vehicle] Match Dash Brightness",
@@ -3087,6 +3075,18 @@
               "type": "capability",
               "field": "platform",
               "equals": "FORD_F_150_LIGHTNING_MK1"
+            }
+          ]
+        },
+        {
+          "key": "FordPrefCanFdRadarLeads",
+          "widget": "toggle",
+          "needs_onroad_cycle": true,
+          "title": "[Vehicle] Ford Radar Leads",
+          "description": "Use the front radar's own detections as lead tracks instead of the camera's single object. openpilot still matches them to the driving model's lead, as on every radar car. CAN FD Fords. Where the radar's mounting isn't on record, the camera's object is used until a turn early in each drive confirms the radar's left and right. Off by default and still being road-tested. Applies the next time the car starts.",
+          "enablement": [
+            {
+              "type": "offroad_only"
             }
           ]
         },
@@ -3416,6 +3416,12 @@
           "widget": "toggle",
           "title": "[Visuals] Show Radar Lead Overlay (Ford ACC)",
           "description": "Display a chevron with lead vehicle info when using Ford stock ACC."
+        },
+        {
+          "key": "BPShowRadarTracks",
+          "widget": "toggle",
+          "title": "[Visuals] Show Radar Tracks",
+          "description": "Mark additional radar returns with small rings. These may include roadside objects. Requires a source with multiple tracks."
         },
         {
           "key": "FordPrefRadarOverlaySize",

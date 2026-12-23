@@ -147,6 +147,7 @@ EXTRA_RULES: dict[str, list[dict]] = {
   "BPLaneChangeOnTap": [_capability("bp_blinker_hold")],
   "BPLaneNudge": [_capability("bp_canfd_radar")],
   "BPShowLaneShift": [_capability("bp_canfd_radar")],
+  "FordPrefCanFdRadarLeads": [_capability("bp_canfd_radar")],
   "FordPrefHybridDriveGaugeSize": POWER_FLOW,
   "FordPrefGaugeStyle": POWER_FLOW,
   "FordPrefHybridPowerFlowAlternate": POWER_FLOW,
@@ -238,6 +239,8 @@ BP_ITEMS: tuple[tuple[str, str, str, tuple[dict, ...]], ...] = (
         enablement=[MINIMAL, RENDERED], visibility=[C3X_ONLY]),
   )),
   ("visuals", "bp_radar", "Radar lead", (
+    _bp("BPShowRadarTracks", "toggle", "Show radar tracks",
+        "Mark additional radar returns with rings on the comma. These may include roadside objects."),
     _bp("FordPrefShowRadarLeadOverlay", "toggle", "Radar lead overlay",
         "Show lead vehicle information with Ford stock cruise control.", visibility=[C3X_ONLY]),
     _bp("FordPrefRadarOverlaySize", "multiple_button", "Radar overlay size", "Set the size of the radar lead indicator.",
