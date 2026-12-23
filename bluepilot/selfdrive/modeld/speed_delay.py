@@ -10,7 +10,9 @@ SPEED_DELAY = {
   "FORD_EXPLORER_MK6": ((12., 20., 28.), (0.50, 0.40, 0.30)),
   "FORD_F_150_MK14": ((10., 20., 35., 60., 100.), (0.46, 0.38, 0.31, 0.26, 0.22)),
 }
-SPEED_DELAY["FORD_F_150_MK14_5"] = SPEED_DELAY["FORD_F_150_MK14"]  # 2024-26
+# 2024-26: the 2021-23 delays at low speed. Above that, measured on a 2025 with Database Tuning: 0.31 s at 60-80 km/h,
+# 0.31-0.35 s above 80 (8 minutes of highway)
+SPEED_DELAY["FORD_F_150_MK14_5"] = ((10., 20., 35., 60., 100.), (0.46, 0.38, 0.31, 0.31, 0.33))
 LOW_SPEED_OFFSET = ((10., 20., 35., 60.), (0.22, 0.14, 0.07, 0.))
 
 

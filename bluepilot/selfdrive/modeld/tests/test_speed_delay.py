@@ -20,12 +20,17 @@ class TestSpeedDelay(unittest.TestCase):
           assert delay is not None
           self.assertAlmostEqual(delay, expected)
 
-  def test_2024_f150_uses_the_2021_curve_whatever_was_learned(self):
-    msg = log.LateralDelay.new_message(status="estimated", lateralDelay=0.40)
-    for kph in (0., 15., 35., 60., 120.):
+  def test_2024_f150_has_the_2021_low_speed_curve_and_its_own_highway_delay(self):
+    msg = log.LateralDelay.new_message(status="estimated", lateralDelay=0.40)  # learned, and not used
+    for kph in (0., 15., 35.):
       with self.subTest(kph=kph):
         old, new = (resolve_speed_delay(car, "ford", True, kph * CV.KPH_TO_MS, msg) for car in ("FORD_F_150_MK14", "FORD_F_150_MK14_5"))
         self.assertEqual(new, old)
+    for kph, expected in ((60., 0.31), (80., 0.32), (100., 0.33), (130., 0.33)):
+      with self.subTest(kph=kph):
+        delay = resolve_speed_delay("FORD_F_150_MK14_5", "ford", True, kph * CV.KPH_TO_MS, msg)
+        assert delay is not None
+        self.assertAlmostEqual(delay, expected)
 
   def test_other_fords_use_the_learned_delay_when_available(self):
     for status, learned, kph, expected in (("unestimated", 0.40, 10., 0.48), ("estimated", 0.24, 20., 0.38),
