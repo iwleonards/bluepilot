@@ -838,6 +838,7 @@ def main() -> None:
             if expect_visible:
               assert tici_page.speed_delay_toggle.action_item.get_state(), "BPSpeedDelay toggle not shown as on"
               assert "Steer Delay by Speed" in tici_page.lagd_toggle.description, "LagdToggle description missing speed delay note"
+            assert tici_page.low_speed_turns_toggle.is_visible == expect_visible
             draw(tici_page, 3)
           else:
             from openpilot.selfdrive.ui.bp.mici.layouts.models_bp import ModelsLayoutMiciBP
@@ -849,6 +850,7 @@ def main() -> None:
             )
             if expect_visible:
               assert mici_page.speed_delay_toggle._checked, "BPSpeedDelay toggle not shown as checked on mici"
+            assert mici_page.low_speed_turns_toggle.is_visible == expect_visible
             draw(mici_page, 3)
           calls["speed delay states drawn"] += 1
       finally:

@@ -1,5 +1,6 @@
 """
-BluePilot: the comma four's Models page with sunnypilot's Camera Offset and BluePilot's Steer Delay by Speed added.
+BluePilot: the comma four's Models page with sunnypilot's Camera Offset and BluePilot's Steer Delay by Speed and Low-Speed
+Turns added.
 
 sunnypilot puts CameraOffset (meters, + moves the model's center left) on the comma 3X's Models page and on
 sunnylink, but not on the comma four's. Same param, range and condition as the comma 3X
@@ -19,6 +20,7 @@ CAMERA_OFFSET_PARAM = "CameraOffset"
 CAMERA_OFFSET_RANGE = (-0.35, 0.35)  # meters, as the comma 3X's control (-35..35 cm) and sunnylink
 CAMERA_OFFSET_STEP = 0.01
 SPEED_DELAY_PARAM = "BPSpeedDelay"
+LOW_SPEED_TURNS_PARAM = "BPLowSpeedCurvature"  # bluepilot/selfdrive/modeld/low_speed_curvature.py, read when modeld starts
 
 
 def format_camera_offset(value: float) -> str:
@@ -45,6 +47,15 @@ class ModelsLayoutMiciBP(ModelsLayoutMici):
     self.speed_delay_toggle.set_visible(lambda: ui_state.CP is not None and ui_state.CP.brand == "ford")
     self._scroller.add_widget(self.speed_delay_toggle)
 
+    self.low_speed_turns_toggle = BigParamControl(
+      tr("low-speed turns"),
+      LOW_SPEED_TURNS_PARAM,
+      description=tr("Keep the steering from straightening in a turn below about 12 mph, and hold it through a stop. " +
+                     "For driving models such as Sharp Cheddar. Still being road-tested. Takes effect on the next drive."),
+    )
+    self.low_speed_turns_toggle.set_visible(lambda: ui_state.CP is not None and ui_state.CP.brand == "ford")
+    self._scroller.add_widget(self.low_speed_turns_toggle)
+
     low, high = CAMERA_OFFSET_RANGE
     self.camera_offset = CameraOffsetControl("Camera Offset", CAMERA_OFFSET_PARAM, min=low, max=high, step=CAMERA_OFFSET_STEP)
     # the comma 3X shows it only with a model bundle active (models.py: camera_offset = active_bundle is not None)
@@ -54,3 +65,4 @@ class ModelsLayoutMiciBP(ModelsLayoutMici):
   def show_event(self):
     super().show_event()
     self.speed_delay_toggle.refresh()
+    self.low_speed_turns_toggle.refresh()

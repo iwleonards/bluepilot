@@ -67,6 +67,16 @@ sections:
     - type: capability
       field: brand
       equals: ford
+  # BluePilot: bluepilot/selfdrive/modeld/low_speed_curvature.py, read when modeld starts
+  - key: BPLowSpeedCurvature
+    widget: toggle
+    needs_onroad_cycle: true
+    title: Low-Speed Turns
+    description: Keep the steering from straightening in a turn below about 12 mph, and hold it through a stop. For driving models such as Sharp Cheddar. Still being road-tested. Takes effect on the next drive.
+    visibility:
+    - type: capability
+      field: brand
+      equals: ford
   # End BluePilot
 - id: lateral_control
   title: Lateral Control

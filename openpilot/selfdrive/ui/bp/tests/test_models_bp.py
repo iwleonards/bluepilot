@@ -24,6 +24,12 @@ class TestCameraOffset(unittest.TestCase):
     self.assertEqual(models_bp.SPEED_DELAY_PARAM, "BPSpeedDelay")
     Params().check_key(models_bp.SPEED_DELAY_PARAM)
 
+  def test_low_speed_turns_param_registered_and_off_by_default(self):
+    from openpilot.bluepilot.selfdrive.modeld.low_speed_curvature import LOW_SPEED_CURVATURE_PARAM
+    self.assertEqual(models_bp.LOW_SPEED_TURNS_PARAM, LOW_SPEED_CURVATURE_PARAM)
+    Params().check_key(LOW_SPEED_CURVATURE_PARAM)
+    self.assertFalse(Params().get_default_value(LOW_SPEED_CURVATURE_PARAM))
+
 
 if __name__ == "__main__":
   unittest.main()

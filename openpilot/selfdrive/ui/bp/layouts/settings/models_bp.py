@@ -1,4 +1,5 @@
-"""BluePilot: comma 3X Models settings panel with the Ford Steer Delay by Speed (BPSpeedDelay) toggle."""
+"""BluePilot: comma 3X Models settings panel with the Ford Steer Delay by Speed (BPSpeedDelay) and Low-Speed Turns
+(BPLowSpeedCurvature) toggles."""
 from openpilot.selfdrive.ui.sunnypilot.layouts.settings.models import ModelsLayout
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.multilang import tr
@@ -6,7 +7,7 @@ from openpilot.system.ui.sunnypilot.widgets.list_view import toggle_item_sp
 
 
 class ModelsLayoutBP(ModelsLayout):
-  """ModelsLayout with the Ford-visible Steer Delay by Speed toggle beside the delay controls."""
+  """ModelsLayout with the Ford-visible toggles beside the delay controls."""
 
   def _initialize_items(self):
     super()._initialize_items()
@@ -17,6 +18,13 @@ class ModelsLayoutBP(ModelsLayout):
       param="BPSpeedDelay",
     )
     self.items.insert(self.items.index(self.camera_offset), self.speed_delay_toggle)
+    self.low_speed_turns_toggle = toggle_item_sp(
+      tr("Low-Speed Turns"),
+      tr("Keep the steering from straightening in a turn below about 12 mph, and hold it through a stop. " +
+         "For driving models such as Sharp Cheddar. Still being road-tested. Takes effect on the next drive."),
+      param="BPLowSpeedCurvature",
+    )
+    self.items.insert(self.items.index(self.camera_offset), self.low_speed_turns_toggle)
 
   def _update_lagd_description(self, lagd_toggle: bool):
     super()._update_lagd_description(lagd_toggle)
@@ -29,3 +37,5 @@ class ModelsLayoutBP(ModelsLayout):
     super()._update_state()
     self.speed_delay_toggle.set_visible(ui_state.CP is not None and ui_state.CP.brand == "ford")
     self.speed_delay_toggle.action_item.set_state(ui_state.params.get_bool("BPSpeedDelay"))
+    self.low_speed_turns_toggle.set_visible(ui_state.CP is not None and ui_state.CP.brand == "ford")
+    self.low_speed_turns_toggle.action_item.set_state(ui_state.params.get_bool("BPLowSpeedCurvature"))
