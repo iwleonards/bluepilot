@@ -15,8 +15,8 @@ X = np.array(ModelConstants.X_IDXS)
 BUILD, RELEASE = 0.5, 2.0
 
 
-def frame(center=0.0, plan=0.0, k=0.0, probs=(0.9, 0.9), stds=(0.1, 0.1), width=3.5):
-  road = k * X ** 2 / 2
+def frame(center=0.0, plan=0.0, k=0.0, probs=(0.9, 0.9), stds=(0.1, 0.1), width=3.5, heading=0.0):
+  road = heading * X + k * X ** 2 / 2  # BluePilot: heading, the direction the camera moves off the car's nose (rad)
   lines = np.zeros((1, 4, 33, 2))
   lane_stds = np.ones((1, 4, 33, 2))
   for i, off in enumerate((-1.5 * width, -width / 2, width / 2, 1.5 * width)):
@@ -24,9 +24,10 @@ def frame(center=0.0, plan=0.0, k=0.0, probs=(0.9, 0.9), stds=(0.1, 0.1), width=
   lane_stds[0, 1, :, 0], lane_stds[0, 2, :, 0] = stds
   lane_probs = np.zeros((1, 8))
   lane_probs[0, 3], lane_probs[0, 5] = probs
-  path = np.zeros((1, 33, 3))
+  path = np.zeros((1, 33, 15))
   path[0, :, 0] = X
   path[0, :, 1] = road + plan * np.clip(X / 10, 0, 1)
+  path[0, 0, 3:5] = 20.0, 20.0 * heading
   return {'lane_lines': lines, 'lane_lines_stds': lane_stds, 'lane_lines_prob': lane_probs, 'plan': path}
 
 
@@ -110,3 +111,18 @@ class TestBlendful(OpenpilotTestCase):
     assert self.bf.trust == 0.0
     assert abs(out[0]) < abs(start)
     assert abs(out[-1]) < 1e-6
+
+  # BluePilot: where Blendful aims in curves and on one line
+  def test_following_the_lane_in_a_curve_adds_nothing(self):
+    # F-150 left curve at 36 mph: the camera sits ahead of the rear axle, so it moves toward the inside of the curve
+    k, v = -0.0045, 16.0
+    push = drive(self.bf, 5.0, v=v, k=k, heading=1.6 * k)
+    assert self.bf.trust > 0.9
+    assert np.abs(push).max() < 0.01, push[-1]
+
+  def test_one_clear_line_uses_the_width_the_model_reads(self):
+    # one line clear since steering began: a guessed width would aim off center, away from that line
+    for probs in ((0.05, 0.9), (0.9, 0.05)):
+      push = drive(Blendful(), 5.0, probs=probs, width=2.9)
+      assert np.abs(push).max() < 0.01, (probs, push[-1])
+  # End BluePilot

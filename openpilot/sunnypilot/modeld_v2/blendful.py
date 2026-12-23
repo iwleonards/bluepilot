@@ -8,7 +8,7 @@ import numpy as np
 
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import DT_MDL
-from openpilot.sunnypilot.modeld_v2.constants import ModelConstants
+from openpilot.sunnypilot.modeld_v2.constants import ModelConstants, Plan
 # BluePilot: the in-lane nudge's cap, the one constant its policy also uses (m)
 from openpilot.bluepilot.selfdrive.controls.radar.lane_nudge import NUDGE_MAX
 # End BluePilot
@@ -99,10 +99,13 @@ class Blendful:
 
     win = (X_IDXS >= 0.5 * lookahead) & (X_IDXS <= 1.5 * lookahead)
     x = X_IDXS[win]
+    # BluePilot: learn the width on one clear line too. Upstream kept its 3.6 m guess until both lines were clear, and
+    # aimed up to 0.45 m off center where the model reads a 2.7 m lane. A weak line's reading averages within 0.1 m
+    width = np.interp(lookahead, X_IDXS, lines[2]) - np.interp(lookahead, X_IDXS, lines[1])
+    self.lane_width.update(float(np.clip(width, *LANE_WIDTH_CLIP)))
+    # End BluePilot
     half_width = self.lane_width.x / 2
     if l_prob * r_prob > 0.5:
-      width = np.interp(lookahead, X_IDXS, lines[2]) - np.interp(lookahead, X_IDXS, lines[1])
-      self.lane_width.update(float(np.clip(width, *LANE_WIDTH_CLIP)))
       half_width = np.clip(lines[2, win] - lines[1, win], *LANE_WIDTH_CLIP) / 2
     l_var = stds[1, win] ** 2 / max(l_prob, 1e-4)
     r_var = stds[2, win] ** 2 / max(r_prob, 1e-4)
@@ -112,10 +115,14 @@ class Blendful:
     # Fit curvature to place the plant in center: e ~ dk x^2 / 2
     plan_x = np.interp(x, model_output['plan'][0, :, 0], model_output['plan'][0, :, 1])
     plan_share = np.interp(abs(model_curvature) * lookahead ** 2 / 2, [0.5, 2.0], [0.3, 0.5]) # up to 50% plan y vs curvature parabola in sharp curves
-    # BluePilot: nudge moves only the fit target (y is right-positive); going-around logic keeps the real center
+    # BluePilot: the camera doesn't move straight off the car's nose in a curve (it is ahead of the rear axle), so the arc
+    # starts in the direction the model says it moves. Without it the arc ends too far outside and Blendful pulls inside
+    vx, vy = model_output['plan'][0, 0, Plan.VELOCITY][:2]
+    arc = float(vy) / max(float(vx), MIN_SPEED) * x + model_curvature * x ** 2 / 2
+    # nudge moves only the fit target (y is right-positive); going-around logic keeps the real center
     target_center = center - float(np.clip(nudge, -NUDGE_MAX, NUDGE_MAX))
     # End BluePilot
-    error = np.clip(target_center - ((1 - plan_share) * model_curvature * x ** 2 / 2 + plan_share * plan_x), -1.0, 1.0)
+    error = np.clip(target_center - ((1 - plan_share) * arc + plan_share * plan_x), -1.0, 1.0)
     dk = 2.0 * np.sum(weight * error * x ** 2) / np.sum(weight * x ** 4)
 
     # A model planning to end up further from its usual spot in the lane than the plant is now is likely going around something

@@ -18,7 +18,7 @@ def frame(y_car, width=3.6):
     lines[0, i, :, 0] = off - y_car
   probs = np.zeros((1, 8))
   probs[0, 3] = probs[0, 5] = 0.95
-  path = np.zeros((1, 33, 3))
+  path = np.zeros((1, 33, 15))
   path[0, :, 0] = X
   path[0, :, 1] = -y_car * np.clip(X / 40.0, 0, 1)
   return {'lane_lines': lines, 'lane_lines_stds': stds, 'lane_lines_prob': probs, 'plan': path}
