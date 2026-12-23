@@ -67,7 +67,9 @@ DT = 0.05
 
 MIN_LINE_PROB = 0.5
 MIN_TRUST = 0.5
-LANE_W_RANGE = (2.8, 4.5)
+# m. Where the SC model reads a 3.4 m lane, Sharp and Crumbly Cheddar read 2.85 m. The room limit below still holds the
+# nudge to what the read width leaves, which is nothing under 2.5 m
+LANE_W_RANGE = (2.4, 4.5)
 STEER_HOLDOFF_S = 2.0
 
 

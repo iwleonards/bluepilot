@@ -169,6 +169,15 @@ class TestLaneNudge(unittest.TestCase):
     room = (lane_w - CAR_WIDTH) / 2 - ROOM_MARGIN
     assert abs(out[-1].offset - min(room, CAP_LARGE)) < 1e-3
 
+  def test_a_lane_the_model_reads_too_narrow_still_gets_a_nudge_within_its_room(self):
+    """Sharp and Crumbly Cheddar read lanes 8-17% narrower than SC does at the same places, often under 2.8 m."""
+    lane_w = 2.6
+    out = run(LaneNudge(), 8.0, tracks=truck('right', gap=0.0, lane_w=lane_w), lane_w=lane_w)[-1]
+    assert out.gate == Gate.OK
+    self.assertAlmostEqual(out.offset, (lane_w - CAR_WIDTH) / 2 - ROOM_MARGIN, places=2)
+    out = run(LaneNudge(), 8.0, tracks=truck('right', gap=0.0, lane_w=2.3), lane_w=2.3)[-1]
+    assert out.gate == Gate.LINES and out.offset == 0.0
+
   def test_model_shift_does_not_reduce_the_nudge(self):
     p = LaneNudge()
     run(p, 3.0)
