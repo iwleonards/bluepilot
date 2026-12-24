@@ -62,7 +62,7 @@ openpilot/selfdrive/ui/ui.py                                                    
 openpilot/selfdrive/ui/widgets/pairing_dialog.py                                       # pairing on the selected connect backend
 openpilot/sunnypilot/mads/state.py                                                     # MADS pauses, not refuses, in JetLink's second after a model swap
 openpilot/sunnypilot/mapd/mapd_installer.py                                            # crash reporting
-openpilot/sunnypilot/modeld_v2/blendful.py                                             # in-lane nudge offset; aim in curves and on one line
+openpilot/sunnypilot/modeld_v2/blendful.py                                             # in-lane nudge offset; aim in curves, on one line and by a bare curb
 openpilot/sunnypilot/modeld_v2/modeld.py                                               # crash reporting; JetLink: the big model on a USB host; in-lane nudge offset; optional low-speed plan curvature blend and mid-turn stop hold (BPLowSpeedCurvature)
 openpilot/sunnypilot/models/manager.py                                                 # JetLink's big-model list
 openpilot/sunnypilot/selfdrive/car/intelligent_cruise_button_management/controller.py  # ICBM target cap at the cluster set speed

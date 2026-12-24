@@ -9,8 +9,8 @@ import numpy as np
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import DT_MDL
 from openpilot.sunnypilot.modeld_v2.constants import ModelConstants, Plan
-# BluePilot: the in-lane nudge's cap, the one constant its policy also uses (m)
-from openpilot.bluepilot.selfdrive.controls.radar.lane_nudge import NUDGE_MAX
+# BluePilot: the in-lane nudge's cap, and what it takes for the car's body, a clear road edge and the room kept to one
+from openpilot.bluepilot.selfdrive.controls.radar.lane_nudge import BODY_WIDTH, EDGE_MAX_STD, NUDGE_MAX, ROOM_MARGIN, ROOM_MARGIN_EDGE
 # End BluePilot
 
 LANE_WIDTH_DEFAULT = 3.6  # m
@@ -21,6 +21,8 @@ MIN_SPEED = 5.0  # m/s
 LINE_STD = (0.2, 0.6)
 POINT_STD = 0.1
 YIELD = (0.2, 0.45)
+CURB_GAP = (ROOM_MARGIN_EDGE, ROOM_MARGIN_EDGE + 0.3)  # BluePilot: m, body to a bare curb; no pull toward it, full pull
+LINE_GAP = (ROOM_MARGIN / 2, ROOM_MARGIN)  # BluePilot: m, body to the line across from the curb; full pull off it, none
 X_IDXS = np.array(ModelConstants.X_IDXS)
 
 
@@ -122,8 +124,19 @@ class Blendful:
     # nudge moves only the fit target (y is right-positive); going-around logic keeps the real center
     target_center = center - float(np.clip(nudge, -NUDGE_MAX, NUDGE_MAX))
     # End BluePilot
-    error = np.clip(target_center - ((1 - plan_share) * arc + plan_share * plan_x), -1.0, 1.0)
+    path = (1 - plan_share) * arc + plan_share * plan_x
+    error = np.clip(target_center - path, -1.0, 1.0)
     dk = 2.0 * np.sum(weight * error * x ** 2) / np.sum(weight * x ** 4)
+    # BluePilot: halfway to a bare curb isn't the middle of a lane. Don't pull toward an unpainted edge the body is close
+    # to, now or at the lookahead. Pulling away from it stays, and so does coming back off a line it is close to now
+    side = int(dk > 0)
+    if probs[side] < 0.5 and 'road_edges' in model_output and model_output['road_edges_stds'][0, side, 0, 0] < EDGE_MAX_STD:
+      out = 1 if side else -1
+      edge = model_output['road_edges'][0, side, :, 0]
+      curb = min(out * edge[0], out * (np.interp(lookahead, X_IDXS, edge) - np.interp(lookahead, x, path))) - BODY_WIDTH / 2
+      line = -out * lines[2 - side, 0] - BODY_WIDTH / 2
+      dk *= max(np.interp(curb, CURB_GAP, [0.0, 1.0]), np.interp(line, LINE_GAP, [1.0, 0.0]) if probs[1 - side] > 0.5 else 0.0)
+    # End BluePilot
 
     # A model planning to end up further from its usual spot in the lane than the plant is now is likely going around something
     hw_now = np.clip(lines[2, 0] - lines[1, 0], *LANE_WIDTH_CLIP) / 2 if l_prob * r_prob > 0.5 else self.lane_width.x / 2

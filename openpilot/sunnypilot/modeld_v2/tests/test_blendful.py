@@ -15,7 +15,7 @@ X = np.array(ModelConstants.X_IDXS)
 BUILD, RELEASE = 0.5, 2.0
 
 
-def frame(center=0.0, plan=0.0, k=0.0, probs=(0.9, 0.9), stds=(0.1, 0.1), width=3.5, heading=0.0):
+def frame(center=0.0, plan=0.0, k=0.0, probs=(0.9, 0.9), stds=(0.1, 0.1), width=3.5, heading=0.0, edges=None):
   road = heading * X + k * X ** 2 / 2  # BluePilot: heading, the direction the camera moves off the car's nose (rad)
   lines = np.zeros((1, 4, 33, 2))
   lane_stds = np.ones((1, 4, 33, 2))
@@ -28,7 +28,12 @@ def frame(center=0.0, plan=0.0, k=0.0, probs=(0.9, 0.9), stds=(0.1, 0.1), width=
   path[0, :, 0] = X
   path[0, :, 1] = road + plan * np.clip(X / 10, 0, 1)
   path[0, 0, 3:5] = 20.0, 20.0 * heading
-  return {'lane_lines': lines, 'lane_lines_stds': lane_stds, 'lane_lines_prob': lane_probs, 'plan': path}
+  # BluePilot: edges, clear road edges this far left and right of the camera (m); the model always reports some
+  road_edges = np.zeros((1, 2, 33, 2))
+  road_edges[0, :, :, 0] = road + np.reshape(edges or (-6.0, 6.0), (2, 1))
+  edge_stds = np.full((1, 2, 33, 2), 0.2)
+  return {'road_edges': road_edges, 'road_edges_stds': edge_stds,
+          'lane_lines': lines, 'lane_lines_stds': lane_stds, 'lane_lines_prob': lane_probs, 'plan': path}
 
 
 def drive(bf, seconds, v=20.0, k=0.0, **kw):
@@ -125,4 +130,26 @@ class TestBlendful(OpenpilotTestCase):
     for probs in ((0.05, 0.9), (0.9, 0.05)):
       push = drive(Blendful(), 5.0, probs=probs, width=2.9)
       assert np.abs(push).max() < 0.01, (probs, push[-1])
+
+  def test_never_pulls_toward_a_curb_that_is_close(self):
+    # F-150 right curve at 32 mph, a line on the left, a bare curb on the right 0.3 m from the body
+    kw = {'v': 14.3, 'k': 0.003, 'probs': (0.95, 0.05), 'width': 2.9}
+    assert drive(Blendful(), 5.0, center=0.15, **kw)[-1] > 0.05  # what it does without a curb there
+    assert drive(Blendful(), 5.0, center=0.15, edges=(-6.0, 1.33), **kw).max() < 0.01
+    assert drive(Blendful(), 5.0, center=0.15, edges=(-6.0, 2.0), **kw)[-1] > 0.05  # plenty of room
+    assert drive(Blendful(), 5.0, center=-0.15, edges=(-6.0, 1.33), **kw)[-1] < -0.05  # may still pull away from it
+    kw.update(k=-0.003, probs=(0.05, 0.95))
+    assert drive(Blendful(), 5.0, center=-0.15, edges=(-1.33, 6.0), **kw).min() > -0.01  # same on the left
+
+  def test_a_curb_does_not_leave_the_car_on_the_painted_line(self):
+    # narrow lane, body 0.15 m from the line and 0.5 m from the curb: it still comes back off the line
+    for center, edges, probs in ((0.265, (-6.0, 1.515), (0.95, 0.05)), (-0.265, (-1.515, 6.0), (0.05, 0.95))):
+      kw = {'center': center, 'probs': probs, 'width': 2.86}
+      free = drive(Blendful(), 5.0, **kw)[-1]
+      assert abs(free) > 0.02
+      assert drive(Blendful(), 5.0, edges=edges, **kw)[-1] / free > 0.9
+
+  def test_a_painted_line_by_a_curb_still_counts_as_the_lane(self):
+    push = drive(self.bf, 5.0, center=0.15, width=2.9, edges=(-6.0, 1.33))
+    assert push[-1] > 0.02
   # End BluePilot
