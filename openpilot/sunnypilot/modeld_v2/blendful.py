@@ -29,6 +29,7 @@ X_IDXS = np.array(ModelConstants.X_IDXS)
 class Blendful:
   def __init__(self):
     self.lane_width = FirstOrderFilter(LANE_WIDTH_DEFAULT, 10.0, DT_MDL, initialized=False)
+    self.width_seen = False  # BluePilot: both lines have been clear, so lane_width is a real one
     self.line_gone = FirstOrderFilter(np.zeros(2), 2.0, DT_MDL)
     self.line_probs_slow = FirstOrderFilter(np.zeros(2), 3.0, DT_MDL)
     self.line_probs = FirstOrderFilter(np.zeros(2), 0.5, DT_MDL)
@@ -56,7 +57,7 @@ class Blendful:
     if fading:
       self.trust = self.line_trust = 0.0
       self.usual_offset.initialized = False
-      self.lane_width.initialized = False
+      self.lane_width.initialized = self.width_seen  # BluePilot: a real width survives a stop, one frame can't replace it
       self.going_around = False
     target = 0.0 if fading else self._target(model_output, v_ego, model_curvature, nudge)
     target = self.smooth = self.smooth + (target - self.smooth) * DT_MDL / (DT_MDL + np.interp(abs(model_curvature) * v_ego ** 2, [0.18, 0.53], [0.5, 0.0]))
@@ -101,10 +102,14 @@ class Blendful:
 
     win = (X_IDXS >= 0.5 * lookahead) & (X_IDXS <= 1.5 * lookahead)
     x = X_IDXS[win]
-    # BluePilot: learn the width on one clear line too. Upstream kept its 3.6 m guess until both lines were clear, and
-    # aimed up to 0.45 m off center where the model reads a 2.7 m lane. A weak line's reading averages within 0.1 m
+    # BluePilot: until both lines have been clear once, learn the width on one clear line. Upstream kept its 3.6 m guess
+    # and aimed up to 0.45 m off center where the model reads a 2.7 m lane. After that only two clear lines count: on the
+    # freeway a faint dashed line reads up to 1 m too far out, and the wider lane pulled the car toward it
     width = np.interp(lookahead, X_IDXS, lines[2]) - np.interp(lookahead, X_IDXS, lines[1])
-    self.lane_width.update(float(np.clip(width, *LANE_WIDTH_CLIP)))
+    clear = l_prob * r_prob > 0.5
+    self.width_seen = self.width_seen or clear
+    if clear or not self.width_seen:
+      self.lane_width.update(float(np.clip(width, *LANE_WIDTH_CLIP)))
     # End BluePilot
     half_width = self.lane_width.x / 2
     if l_prob * r_prob > 0.5:

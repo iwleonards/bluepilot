@@ -131,6 +131,16 @@ class TestBlendful(OpenpilotTestCase):
       push = drive(Blendful(), 5.0, probs=probs, width=2.9)
       assert np.abs(push).max() < 0.01, (probs, push[-1])
 
+  def test_a_faint_line_does_not_widen_the_lane(self):
+    # F-150 freeway at 79 mph: the dashed right line fades and the model reads it 0.7 m too far right. The left line says
+    # the car is centered, so nothing may pull it right. Same after a stop, where the filter starts over
+    for stop in (0.0, 3.0):
+      bf = Blendful()
+      drive(bf, 5.0, v=35.0, width=2.9)
+      drive(bf, stop, v=2.0, width=2.9)
+      push = drive(bf, 40.0, v=35.0, width=3.6, center=0.35, probs=(0.95, 0.4), stds=(0.1, 0.3))
+      assert np.abs(push[-200:]).max() < 0.02, (stop, push[-1])
+
   def test_never_pulls_toward_a_curb_that_is_close(self):
     # F-150 right curve at 32 mph, a line on the left, a bare curb on the right 0.3 m from the body
     kw = {'v': 14.3, 'k': 0.003, 'probs': (0.95, 0.05), 'width': 2.9}
