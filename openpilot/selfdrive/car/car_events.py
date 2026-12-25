@@ -21,6 +21,7 @@ class CarEvents:
     self.low_speed_alert = False
     self.no_steer_warning = False
     self.silent_steer_warning = True
+    self.since_abs = int(1e6)  # BluePilot: frames since ABS braking
 
   def update(self, CS: car.CarState, CS_prev: car.CarState, CC: car.CarControl):
     if self.CP.brand in ('body', 'mock'):
@@ -164,6 +165,7 @@ class CarEvents:
 
     # Handle permanent and temporary steering faults
     self.steering_unpressed = 0 if CS.steeringPressed else self.steering_unpressed + 1
+    self.since_abs = 0 if CS.espActive else self.since_abs + 1  # BluePilot
     if CS.steerFaultTemporary:
       if CS.steeringPressed and (not CS_prev.steerFaultTemporary or self.no_steer_warning):
         self.no_steer_warning = True
@@ -174,6 +176,11 @@ class CarEvents:
         if self.silent_steer_warning or CS.standstill or self.steering_unpressed < int(1.5 / DT_CTRL):
           self.silent_steer_warning = True
           events.add(EventName.steerTempUnavailableSilent)
+        # BluePilot: Ford stops steering during ABS braking and for about 1 s after. No alarm while the driver is on the
+        # brake, unless steering is still off 2 s after ABS
+        elif CS.brakePressed and self.since_abs < int(2. / DT_CTRL):
+          events.add(EventName.steerTempUnavailableSilent)
+        # End BluePilot
         else:
           events.add(EventName.steerTempUnavailable)
     else:

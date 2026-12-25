@@ -26,6 +26,7 @@ openpilot/common/hardware/comma/hardware.py                                     
 openpilot/common/params.cc                                                             # a non-blocking write can't be lost or abort the process when the object is freed (#743)
 openpilot/common/params.h                                                              # a non-blocking write can't be lost or abort the process when the object is freed (#743)
 openpilot/common/params_keys.h                                                         # BluePilot params
+openpilot/selfdrive/car/car_events.py                                                  # no alarm when Ford stops steering for ABS braking and the driver is on the brake
 openpilot/selfdrive/car/card.py                                                        # publishes controllerStateBP / carStateBP; crash reporting
 openpilot/selfdrive/car/cruise.py                                                      # ICBM target follows the Ford cluster set speed (#232)
 openpilot/selfdrive/controls/controlsd.py                                              # the Ford lateral accel cap on the plan; softer lane-change start; gap bars for five personalities (#572)
