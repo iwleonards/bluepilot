@@ -39,6 +39,7 @@ SOUND_PACK_FILES = {
 }
 SOUND_OUTPUT_DEVICE_ENV = "BP_SOUNDD_OUTPUT_DEVICE"
 SOUND_TEST_CONTROL_ENV = "BP_SOUNDD_TEST_CONTROL"
+CHIME_ONCE = "steerSaturated/"  # Turn Exceeds Steering Limit: one chime (in Quiet Mode too), the message stays up
 TEST_ALERTS = {
   b"engage": AudibleAlert.engage,
   b"disengage": AudibleAlert.disengage,
@@ -98,6 +99,7 @@ class SounddBP(Soundd):
     self._test_control_path: str | None = None
     self._test_alert_active = False
     self._test_report_audio = False
+    self._chime_once = False
     super().__init__()
     if os.getenv(SOUND_TEST_CONTROL_ENV) == "1":
       self._open_test_control()
@@ -223,7 +225,20 @@ class SounddBP(Soundd):
         self.current_sound_frame = 0
       return
 
+    # keeps its value after the alert, while the rest of the last pass runs out
+    if sm.updated['selfdriveState'] and sm['selfdriveState'].alertSound != AudibleAlert.none:
+      self._chime_once = sm['selfdriveState'].alertType.startswith(CHIME_ONCE)
+      if self.pending_stop:  # a new alert before that: from the start, so it is heard
+        self.current_sound_frame = 0
+
     super().get_audible_alert(sm)
+
+  def get_sound_data(self, frames: int) -> np.ndarray:
+    once, start = self._chime_once and self.current_alert != AudibleAlert.none, self.current_sound_frame
+    left = len(self.loaded_sounds[self.current_alert]) - start if once else frames
+    ret = super().get_sound_data(frames)
+    ret[max(left, 0):] = 0.
+    return ret
 
   def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
     super().callback(data_out, frames, time, status)

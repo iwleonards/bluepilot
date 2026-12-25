@@ -40,8 +40,13 @@ curves where the truck came within 0.1 m of it. The same truck on BluePilot's ow
 F-150 (ML3V-14D003-BD, RL14-14D003-AC), Escape (PZ11-14D003-FA) and Mach-E (LJ9C-14D003-GA), seven and a half hours
 hands off: the flag came up in a turn once, on the Escape, and the driver took over 0.6 s later; none with the shortfall.
 
-openpilot's own check (the car more than 1.2 times short, with the controller saturated) is unchanged and runs before
-this. A Ford whose module reports no limit status never sets the flag, so only openpilot's check applies there.
+openpilot's own check (the car more than 1.2 times short, with the controller saturated) runs before this. It holds the
+turn made against the turn asked for right now, so on a Ford it also fired on the way into curves the car was following
+a response lag behind. selfdrived therefore also asks `short`: SHORT less than the smallest request over that lag. On a
+2025 F-150 with Database Tuning (156 minutes steered, 16 alerts) that leaves 5, all in turns below 22 mph that the car
+did not make, each within 0.2 s of where it was. Two more of the 16 came from the lane line below, while it still took
+the line inside the turn for the outer one. A Ford whose module reports no limit status never sets the flag, so
+only openpilot's check applies there.
 """
 from collections import deque
 
@@ -55,6 +60,7 @@ NOTE_PARAM = "BPShowSteerAtLimit"
 
 TURNING = 1.0    # m/s^2: selfdrived's `turning` threshold, which also re-arms the alert
 SHORTFALL = 0.4  # m/s^2: the car turns at least this much less than asked
+SHORT = 0.25     # m/s^2: the same for openpilot's own check, which has no hold time (0.25 for 1 s is 12 cm off the path)
 HOLD = 0.5       # s: held this long, then raised while the module is at its limit
 LAG = 0.3        # s: the car's response lag, over which the request is taken at its smallest
 CLEARANCE = 0.1  # m: the car's side this close to the outer lane line (or over it)
@@ -76,6 +82,7 @@ class SteerLimitBP:
     self.sm = sm if sm is not None else messaging.SubMaster([SERVICE])
     self._requests: deque[float] = deque(maxlen=LAG_FRAMES)
     self._last_frame = -1
+    self._request = 0.  # m/s^2, the smallest request over the response lag, in the direction asked for now
     self._short_frames = 0
     self._near_frames = 0
     self._flag_seen = False  # the module's flag, in this curve
@@ -94,6 +101,7 @@ class SteerLimitBP:
 
   def _reset(self) -> None:
     self._requests.clear()
+    self._request = 0.
     self._short_frames = 0
     self._near_frames = 0
     self._flag_seen = False
@@ -107,18 +115,24 @@ class SteerLimitBP:
   @staticmethod
   def _outer_clearance(model, desired_lateral_accel: float) -> float | None:
     """From the car's side to the lane line outside the turn, m (negative: over it), by the model's nearest lane lines
-    at the car. None without a line the model is sure of, or during a lane change. The model's y is to the right; a
-    left turn runs wide right."""
+    at the car. None without a line the model is sure of, or during a lane change. The model's y and curvature are
+    both positive to the right; a right turn runs wide left."""
     if model is None or len(model.laneLines) < 3 or len(model.laneLineProbs) < 3:
       return None
     if model.meta.laneChangeState in LANE_CHANGING:
       return None
-    left = desired_lateral_accel > 0
+    left = desired_lateral_accel < 0
     i = 2 if left else 1
     points = model.laneLines[i].y
     if len(points) == 0 or model.laneLineProbs[i] < LINE_PROB:
       return None
     return (points[0] if left else -points[0]) - HALF_WIDTH
+
+  def short(self, desired_lateral_accel: float, actual_lateral_accel: float) -> bool:
+    """For openpilot's own check: whether the turn made falls short of the one asked for once the response lag is
+    allowed for. After `saturated` on the same frame, with selfdrived's own two values."""
+    made = actual_lateral_accel if desired_lateral_accel > 0 else -actual_lateral_accel
+    return self._request - made > SHORT
 
   def saturated(self, frame: int, desired_lateral_accel: float, speed: float, yaw_rate: float | None,
                 model=None) -> bool:
@@ -142,7 +156,7 @@ class SteerLimitBP:
     # the smallest request over the response lag, with the sign it has now (none if the turn changed sides in it)
     self._requests.append(desired_lateral_accel)
     same_side = all((a > 0) == (desired_lateral_accel > 0) for a in self._requests)
-    request = min(abs(a) for a in self._requests) if same_side else 0.
+    request = self._request = min(abs(a) for a in self._requests) if same_side else 0.
 
     if yaw_rate is None or request <= TURNING:
       self._short_frames = 0

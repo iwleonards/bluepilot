@@ -9,6 +9,7 @@ from unittest import mock
 import numpy as np
 
 from opendbc.car.structs import car
+import openpilot.cereal.messaging as messaging
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.selfdrive.selfdrived.events import EVENTS, EventName
@@ -28,6 +29,8 @@ from openpilot.selfdrive.ui.bp.soundd_bp import (
   _requested_sound_selection,
   get_test_control_socket_path,
 )
+
+from openpilot.selfdrive.ui.soundd import SAMPLE_BUFFER, SAMPLE_RATE
 
 
 AudibleAlert = car.CarControl.HUDControl.AudibleAlert
@@ -110,6 +113,49 @@ class TestSounddBP(unittest.TestCase):
     finally:
       daemon.close()
     assert not os.path.exists(path)
+
+  def _play(self, daemon, sound, alert_type: str, seconds: float) -> np.ndarray:
+    """What soundd plays over that time while selfdrived sends this sound and alert type."""
+    msg = messaging.new_message("selfdriveState")
+    msg.selfdriveState.alertSound = sound
+    msg.selfdriveState.alertType = alert_type
+    state = messaging.log_from_bytes(msg.to_bytes()).selfdriveState
+    sm = mock.MagicMock()
+    sm.updated = {"selfdriveState": True}
+    sm.__getitem__.return_value = state
+    out = []
+    for _ in range(round(seconds * SAMPLE_RATE / SAMPLE_BUFFER)):
+      daemon.get_audible_alert(sm)
+      out.append(daemon.get_sound_data(SAMPLE_BUFFER))
+    return np.concatenate(out)
+
+  def _quiet_daemon(self) -> SounddBP:
+    params = Params(str(self.tmp_path / "params"))
+    params.put_bool("QuietMode", True, block=True)
+    self.patch(quiet_mode, "Params", lambda: params)
+    daemon = SounddBP()
+    daemon.current_volume = 1.0
+    return daemon
+
+  def test_turn_exceeds_limit_chimes_once(self):
+    """In Quiet Mode too: one pass of the chime however long the alert stays up, and again for the next alert."""
+    daemon = self._quiet_daemon()
+    chime = daemon.loaded_sounds[AudibleAlert.promptRepeat]
+    alert = "steerSaturated/" + ET.WARNING
+    for gap in (2.0, 0.2):  # the second alert starts before the silent rest of the first one's pass is over
+      out = self._play(daemon, AudibleAlert.promptRepeat, alert, 2.5)
+      np.testing.assert_allclose(out[:len(chime)], chime)
+      self.assertFalse(np.any(out[len(chime):]))
+      self.assertFalse(np.any(self._play(daemon, AudibleAlert.none, "", gap)))
+    self.assertTrue(np.any(self._play(daemon, AudibleAlert.promptRepeat, alert, 0.5)))
+
+  def test_other_repeating_alerts_still_repeat(self):
+    daemon = self._quiet_daemon()
+    chime = daemon.loaded_sounds[AudibleAlert.promptRepeat]
+    self._play(daemon, AudibleAlert.promptRepeat, "steerSaturated/" + ET.WARNING, 2.5)
+    for sound, alert in ((AudibleAlert.promptRepeat, "speedTooHigh/" + ET.WARNING), (AudibleAlert.warningSoft, "steerTempUnavailable/" + ET.SOFT_DISABLE)):
+      out = self._play(daemon, sound, alert, 3 * len(chime) / SAMPLE_RATE)
+      self.assertTrue(np.any(out[-len(chime):]), alert)
 
   def test_custom_sound_param_gate(self):
     assert _requested_sound_selection(FakeParams(False, CustomSoundSelection.TESLA)) is None

@@ -566,6 +566,9 @@ class SelfdriveD:
       steer_limit_bp = self.steer_limit_bp is not None and self.steer_limit_bp.saturated(
         self.sm.frame, desired_lateral_accel, clipped_speed,
         self.calibrated_pose.angular_velocity.yaw if self.calibrated_pose is not None else None, self.sm['modelV2'])
+      # and openpilot's own check allows for the car's response lag: following a building turn isn't undershooting it
+      if self.steer_limit_bp is not None:
+        undershooting = undershooting and self.steer_limit_bp.short(desired_lateral_accel, actual_lateral_accel)
       # End BluePilot
       # TODO: lac.saturated includes speed and other checks, should be pulled out
       if undershooting and turning and lac.saturated:

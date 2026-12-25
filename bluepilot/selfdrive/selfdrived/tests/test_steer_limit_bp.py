@@ -8,10 +8,10 @@ from openpilot.common.test import OpenpilotTestCase
 
 from bluepilot.selfdrive.selfdrived.steer_limit_bp import (CLEARANCE, HALF_WIDTH, HOLD_FRAMES, LAG_FRAMES, LINE_PROB,
                                                             NEAR_HOLD_FRAMES, NOTE_PARAM, NOTE_READ_FRAMES, SERVICE,
-                                                            SHORTFALL, SteerLimitBP)
+                                                            SHORT, SHORTFALL, SteerLimitBP)
 
 V = 20.  # m/s
-ASKED = 2.5  # m/s^2 of turn asked, to the left
+ASKED = 2.5  # m/s^2 of turn asked, to the right (openpilot's curvature is positive to the right, as the model's y is)
 MADE = ASKED / V  # rad/s of yaw that makes all of it
 LaneChangeState = log.LaneChangeState
 
@@ -119,7 +119,7 @@ class TestSteerLimitBP(OpenpilotTestCase):
     self.assertEqual(out.index(True), HOLD_FRAMES - 1)
     self.assertTrue(all(out[HOLD_FRAMES - 1:]))
 
-  def test_to_the_right(self):
+  def test_to_the_left(self):
     drive = _Drive(_helper(True)[0])
     self.assertTrue(any(drive.short(HOLD_FRAMES + 10, asked=-ASKED)))
 
@@ -148,6 +148,25 @@ class TestSteerLimitBP(OpenpilotTestCase):
     asked = [min(1. + 0.1 * i, 4.) for i in range(200)]
     out = [drive.helper.saturated(i, a, V, asked[max(i - LAG_FRAMES + 1, 0)] / V) for i, a in enumerate(asked)]
     self.assertFalse(any(out))
+
+  def test_openpilots_check_allows_for_the_lag(self):
+    """openpilot's own check compares the turn made with the turn asked for right now. `short` measures it against the
+    request a response lag back: a car following a building turn is not short of it, one that stops following is."""
+    drive = _Drive(_helper(False)[0])
+    asked = [min(1. + 0.02 * i, 3.) for i in range(200)]  # 2 m/s^2 more in each second
+    for i, a in enumerate(asked):
+      made = asked[max(i - LAG_FRAMES + 1, 0)]
+      drive.run(1, asked=a)
+      self.assertFalse(drive.helper.short(a, made), i)
+    self.assertTrue(drive.helper.short(3., 3. - SHORT - 0.05))
+    self.assertFalse(drive.helper.short(3., 3. - SHORT + 0.05))
+    self.assertTrue(drive.helper.short(3., -3.), "turning the other way")
+
+  def test_openpilots_check_to_the_left(self):
+    drive = _Drive(_helper(False)[0])
+    drive.run(LAG_FRAMES, asked=-ASKED)
+    self.assertFalse(drive.helper.short(-ASKED, -ASKED))
+    self.assertTrue(drive.helper.short(-ASKED, -ASKED + SHORT + 0.05))
 
   def test_once_per_curve(self):
     """The module flickers off and back on, and the shortfall comes and goes, through one curve: one alert. A new
@@ -212,17 +231,18 @@ class TestSteerLimitBPLaneLine(OpenpilotTestCase):
     drive.model = _lanes(-0.5)
     self.assertTrue(any(drive.run(NEAR_HOLD_FRAMES + 5)))
 
-  def test_to_the_right_it_is_the_left_line(self):
-    helper = _helper(True)[0]
-    drive = _Drive(helper)
-    drive.model = _lanes()
-    drive.run(50, asked=-ASKED, yaw=-MADE)
-    lanes = _lanes()
-    lanes.laneLines[2].y = [HALF_WIDTH]  # the inner (right) line close: not the one a right turn runs wide to
-    drive.model = lanes
-    self.assertFalse(any(drive.run(100, asked=-ASKED, yaw=-MADE)))
-    lanes.laneLines[1].y = [-HALF_WIDTH]  # the outer (left) one
-    self.assertTrue(any(drive.run(NEAR_HOLD_FRAMES + 5, asked=-ASKED, yaw=-MADE)))
+  def test_it_is_the_line_outside_the_turn(self):
+    """A right turn runs wide to the left line, a left turn to the right one. Close to the line inside the turn is where
+    a car cutting the corner is, not one running wide."""
+    for asked, inner, outer in ((ASKED, 2, 1), (-ASKED, 1, 2)):
+      drive = _Drive(_helper(True)[0])
+      lanes = drive.model = _lanes()
+      yaw = asked / V
+      drive.run(50, asked=asked, yaw=yaw)
+      lanes.laneLines[inner].y = [HALF_WIDTH if inner == 2 else -HALF_WIDTH]
+      self.assertFalse(any(drive.run(100, asked=asked, yaw=yaw)), asked)
+      lanes.laneLines[outer].y = [HALF_WIDTH if outer == 2 else -HALF_WIDTH]
+      self.assertTrue(any(drive.run(NEAR_HOLD_FRAMES + 5, asked=asked, yaw=yaw)), asked)
 
   def test_at_the_line_only_briefly(self):
     drive, _ = self._curve()
