@@ -23,6 +23,7 @@ POINT_STD = 0.1
 YIELD = (0.2, 0.45)
 CURB_GAP = (ROOM_MARGIN_EDGE, ROOM_MARGIN_EDGE + 0.3)  # BluePilot: m, body to a bare curb; no pull toward it, full pull
 LINE_GAP = (ROOM_MARGIN / 2, ROOM_MARGIN)  # BluePilot: m, body to the line across from the curb; full pull off it, none
+LEFT_CURVE_AIM = 0.15  # BluePilot: m right of the lane center in left curves with a line on the left, gone by 45 mph
 X_IDXS = np.array(ModelConstants.X_IDXS)
 
 
@@ -128,6 +129,10 @@ class Blendful:
     arc = float(vy) / max(float(vx), MIN_SPEED) * x + model_curvature * x ** 2 / 2
     # nudge moves only the fit target (y is right-positive); going-around logic keeps the real center
     target_center = center - float(np.clip(nudge, -NUDGE_MAX, NUDGE_MAX))
+    # The model cuts the inside of town left curves, next to oncoming traffic. Aim a little further out there
+    if probs[0] > 0.5:
+      left_curve = np.interp(-model_curvature * v_ego ** 2, [0.2, 0.6], [0.0, 1.0])  # side accel, m/s^2
+      target_center = target_center + LEFT_CURVE_AIM * left_curve * np.interp(v_ego, [17.9, 20.1], [1.0, 0.0])
     # End BluePilot
     path = (1 - plan_share) * arc + plan_share * plan_x
     error = np.clip(target_center - path, -1.0, 1.0)

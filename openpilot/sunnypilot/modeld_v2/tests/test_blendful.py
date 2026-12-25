@@ -119,8 +119,8 @@ class TestBlendful(OpenpilotTestCase):
 
   # BluePilot: where Blendful aims in curves and on one line
   def test_following_the_lane_in_a_curve_adds_nothing(self):
-    # F-150 left curve at 36 mph: the camera sits ahead of the rear axle, so it moves toward the inside of the curve
-    k, v = -0.0045, 16.0
+    # F-150 right curve at 36 mph: the camera sits ahead of the rear axle, so it moves toward the inside of the curve
+    k, v = 0.0045, 16.0
     push = drive(self.bf, 5.0, v=v, k=k, heading=1.6 * k)
     assert self.bf.trust > 0.9
     assert np.abs(push).max() < 0.01, push[-1]
@@ -162,4 +162,16 @@ class TestBlendful(OpenpilotTestCase):
   def test_a_painted_line_by_a_curb_still_counts_as_the_lane(self):
     push = drive(self.bf, 5.0, center=0.15, width=2.9, edges=(-6.0, 1.33))
     assert push[-1] > 0.02
+
+  def test_keeps_off_the_center_line_in_town_left_curves(self):
+    # F-150 left curve at 35 mph: the model cuts the inside, 0.4 m from the yellow line with 1 m free on the right
+    def push(v, k, **kw):
+      return drive(Blendful(), 5.0, v=v, k=k, heading=1.6 * k, **kw)
+    town = push(16.0, -0.0045)
+    assert 0.02 < town[-1] < 0.12, town[-1]
+    assert np.all(np.diff(town) <= BUILD * DT_MDL + 1e-9)
+    assert np.abs(push(16.0, 0.0045)).max() < 0.01  # right curves: the curb is there
+    assert np.abs(push(16.0, 0.0)).max() < 0.01
+    assert np.abs(push(21.0, -0.0026)).max() < 0.01  # 47 mph and up stays as it was
+    assert push(16.0, -0.0045, probs=(0.05, 0.9)).max() < 0.01  # no line on the left to keep off
   # End BluePilot
