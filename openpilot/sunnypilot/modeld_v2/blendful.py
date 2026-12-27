@@ -23,7 +23,8 @@ POINT_STD = 0.1
 YIELD = (0.2, 0.45)
 CURB_GAP = (ROOM_MARGIN_EDGE, ROOM_MARGIN_EDGE + 0.3)  # BluePilot: m, body to a bare curb; no pull toward it, full pull
 LINE_GAP = (ROOM_MARGIN / 2, ROOM_MARGIN)  # BluePilot: m, body to the line across from the curb; full pull off it, none
-LEFT_CURVE_AIM = 0.15  # BluePilot: m right of the lane center in left curves with a line on the left
+LEFT_CURVE_AIM = (0.25, 0.15)  # BluePilot: m right of the lane center in left curves with a line on the left, by speed:
+LEFT_CURVE_AIM_V = (20.1, 24.6)  # m/s; up to 45 mph, from 55 mph
 X_IDXS = np.array(ModelConstants.X_IDXS)
 
 
@@ -134,7 +135,7 @@ class Blendful:
     # less by any nudge: that shift leaves its own room on both sides
     if probs[0] > 0.5:
       left_curve = np.interp(-model_curvature * v_ego ** 2, [0.2, 0.6], [0.0, 1.0])  # side accel, m/s^2
-      target_center = target_center + max(LEFT_CURVE_AIM * left_curve - abs(nudge), 0.0)
+      target_center = target_center + max(np.interp(v_ego, LEFT_CURVE_AIM_V, LEFT_CURVE_AIM) * left_curve - abs(nudge), 0.0)
     # End BluePilot
     path = (1 - plan_share) * arc + plan_share * plan_x
     error = np.clip(target_center - path, -1.0, 1.0)

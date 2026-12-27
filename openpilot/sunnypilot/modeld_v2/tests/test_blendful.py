@@ -167,13 +167,22 @@ class TestBlendful(OpenpilotTestCase):
     # F-150 left curves at 35 and 76 mph: the model cuts the inside, 0.35 m from the line with 1 m free on the right
     def push(v, k, **kw):
       return drive(Blendful(), 5.0, v=v, k=k, heading=1.6 * k, **kw)
-    for v, k in ((16.0, 0.0045), (34.0, 0.0007)):
+    for v, k, most in ((16.0, 0.0045, 0.2), (34.0, 0.0007, 0.15)):
       left = push(v, -k)
-      assert 0.02 < left[-1] < 0.15, (v, left[-1])
+      assert 0.02 < left[-1] < most, (v, left[-1])
       assert np.all(np.diff(left) <= BUILD * DT_MDL + 1e-9)
       assert np.abs(push(v, k)).max() < 0.01  # right curves: centered already, and the curb is there
       assert np.abs(push(v, 0.0)).max() < 0.01
       assert push(v, -k, probs=(0.05, 0.9)).max() < 0.01  # no line on the left to keep off
+
+  def test_left_curve_aim_is_larger_in_town(self):
+    # F-150 at 35 mph: an aim of 0.15 m still left the body 0.36 m from the yellow line, with 0.8 m free on the right
+    def push(v, k, right_of_center):
+      return drive(Blendful(), 5.0, v=v, k=-k, heading=-1.6 * k, center=-right_of_center)[-1]
+    assert push(16.0, 0.0045, 0.15) > 0.02
+    assert abs(push(16.0, 0.0045, 0.25)) < 0.01
+    assert abs(push(34.0, 0.0007, 0.15)) < 0.01  # freeway unchanged
+    assert push(34.0, 0.0007, 0.25) < -0.02
 
   def test_move_over_replaces_the_left_curve_aim(self):
     # passing a truck in a left curve: the shift away from it is the same as in the mirrored right curve, where there is
