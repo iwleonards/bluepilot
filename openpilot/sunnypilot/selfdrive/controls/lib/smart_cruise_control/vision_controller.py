@@ -5,6 +5,7 @@ This file is part of sunnypilot and is licensed under the MIT License.
 See the LICENSE.md file in the root directory for more details.
 """
 import numpy as np
+import numpy.ma  # BluePilot: np.percentile loads it on its first call, 40 ms while engaging; load it at the start
 
 import openpilot.cereal.messaging as messaging
 from openpilot.cereal import custom

@@ -1,4 +1,6 @@
 """BluePilot: in-lane nudge policy (lane_nudge.py)."""
+import subprocess
+import sys
 import unittest
 from typing import Any
 import numpy as np
@@ -215,6 +217,13 @@ class TestLaneNudge(unittest.TestCase):
     run(p, 1.0, tracks=[SideTrack(900 + i, 10.0 + 8.0 * i, 1.6, -V, 1.6, 0.0, 50) for i in range(2)])
     assert run(p, 4.0, tracks=truck('right', gap=0.3))[-1].offset == 0.0  # seen within the last 5 s
     assert run(p, 6.0, tracks=truck('right', gap=0.3))[-1].offset > 0.2
+
+  def test_the_first_vehicle_loads_no_module(self):
+    """np.median loads numpy.ma on its first call: 40 ms on a comma four, and camerad waits behind radard on core 6."""
+    code = ("import sys, numpy as np; from openpilot.bluepilot.selfdrive.controls.radar import lane_nudge; " +
+            "before = set(sys.modules); np.median([1., 2.]); sys.exit(' '.join(set(sys.modules) - before) or 0)")
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
 
   def test_one_thing_standing_alone_is_not_a_barrier(self):
     def left(tracks):

@@ -4,6 +4,8 @@ Copyright (c) 2021-, Haibin Wen, sunnypilot, and a number of other contributors.
 This file is part of sunnypilot and is licensed under the MIT License.
 See the LICENSE.md file in the root directory for more details.
 """
+import subprocess
+import sys
 from typing import Any, cast
 
 import numpy as np
@@ -120,6 +122,13 @@ class TestSmartCruiseControlVision(OpenpilotTestCase):
 
   def reset_params(self):
     self.params.put_bool("SmartCruiseControlVision", True, block=True)
+
+  def test_the_first_engaged_step_loads_no_module(self):
+    """BluePilot: it took plannerd 40 ms on a comma four, camerad waited behind it on core 6, and a frame was lost."""
+    code = ("import sys, numpy as np; from openpilot.sunnypilot.selfdrive.controls.lib.smart_cruise_control import vision_controller; " +
+            "before = set(sys.modules); np.percentile([1., 2.], 97); sys.exit(' '.join(set(sys.modules) - before) or 0)")
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
 
   def test_initial_state(self):
     assert self.scc_v.state == VisionState.disabled

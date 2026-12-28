@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 
 import numpy as np
+import numpy.ma  # np.median loads it on its first call, 40 ms on a comma four; load it at the start
 
 RADAR_TO_CAMERA = 1.52
 
