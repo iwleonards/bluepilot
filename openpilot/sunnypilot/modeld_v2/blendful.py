@@ -23,7 +23,7 @@ POINT_STD = 0.1
 YIELD = (0.2, 0.45)
 CURB_GAP = (ROOM_MARGIN_EDGE, ROOM_MARGIN_EDGE + 0.3)  # BluePilot: m, body to a bare curb; no pull toward it, full pull
 LINE_GAP = (ROOM_MARGIN / 2, ROOM_MARGIN)  # BluePilot: m, body to the line across from the curb; full pull off it, none
-LEFT_CURVE_AIM = (0.25, 0.15)  # BluePilot: m right of the lane center in left curves with a line on the left, by speed:
+LEFT_CURVE_AIM = (0.35, 0.15)  # BluePilot: m right of the lane center in left curves with a line on the left, by speed:
 LEFT_CURVE_AIM_V = (20.1, 24.6)  # m/s; up to 45 mph, from 55 mph
 X_IDXS = np.array(ModelConstants.X_IDXS)
 
