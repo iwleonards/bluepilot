@@ -10,6 +10,7 @@ import numpy as np
 
 from opendbc.car.structs import car
 import openpilot.cereal.messaging as messaging
+from openpilot.cereal import log
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.selfdrive.selfdrived.events import EVENTS, EventName
@@ -148,6 +149,18 @@ class TestSounddBP(unittest.TestCase):
       self.assertFalse(np.any(out[len(chime):]))
       self.assertFalse(np.any(self._play(daemon, AudibleAlert.none, "", gap)))
     self.assertTrue(np.any(self._play(daemon, AudibleAlert.promptRepeat, alert, 0.5)))
+
+  def test_a_skipped_camera_frame_chimes_once(self):
+    """The error lasts 0.06 s but its alert stays up for 2 s. If it does last, the immediate alarm repeats as always."""
+    daemon = self._quiet_daemon()
+    alert = "locationdTemporaryError/" + ET.SOFT_DISABLE
+    chime = daemon.loaded_sounds[AudibleAlert.warningSoft]
+    out = self._play(daemon, AudibleAlert.warningSoft, alert, 2.5)
+    np.testing.assert_allclose(out[:len(chime)], chime)
+    self.assertFalse(np.any(out[len(chime):]))
+    alarm = daemon.loaded_sounds[log.SelfdriveState.AudibleAlert.warningImmediateSystem]
+    out = self._play(daemon, log.SelfdriveState.AudibleAlert.warningImmediateSystem, alert, 4 * len(alarm) / SAMPLE_RATE)
+    np.testing.assert_allclose(out[:3 * len(alarm)], np.tile(alarm, 3))
 
   def test_other_repeating_alerts_still_repeat(self):
     daemon = self._quiet_daemon()

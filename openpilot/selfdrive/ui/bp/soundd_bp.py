@@ -9,6 +9,7 @@ import wave
 import numpy as np
 
 from opendbc.car.structs import car
+from openpilot.cereal import log
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.bp.lib.custom_sound import (
@@ -39,7 +40,9 @@ SOUND_PACK_FILES = {
 }
 SOUND_OUTPUT_DEVICE_ENV = "BP_SOUNDD_OUTPUT_DEVICE"
 SOUND_TEST_CONTROL_ENV = "BP_SOUNDD_TEST_CONTROL"
-CHIME_ONCE = "steerSaturated/"  # Turn Exceeds Steering Limit: one chime (in Quiet Mode too), the message stays up
+# One chime (in Quiet Mode too), the message stays up: Turn Exceeds Steering Limit, and the locationd error that one skipped
+# camera frame gives. If that one lasts 2.5 s it turns into the immediate alarm, which repeats
+CHIME_ONCE = ("steerSaturated/", "locationdTemporaryError/")
 TEST_ALERTS = {
   b"engage": AudibleAlert.engage,
   b"disengage": AudibleAlert.disengage,
@@ -227,7 +230,8 @@ class SounddBP(Soundd):
 
     # keeps its value after the alert, while the rest of the last pass runs out
     if sm.updated['selfdriveState'] and sm['selfdriveState'].alertSound != AudibleAlert.none:
-      self._chime_once = sm['selfdriveState'].alertType.startswith(CHIME_ONCE)
+      self._chime_once = (sm['selfdriveState'].alertType.startswith(CHIME_ONCE) and
+                          sm['selfdriveState'].alertSound != log.SelfdriveState.AudibleAlert.warningImmediateSystem)
       if self.pending_stop:  # a new alert before that: from the start, so it is heard
         self.current_sound_frame = 0
 
