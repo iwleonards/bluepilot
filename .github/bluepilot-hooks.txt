@@ -60,6 +60,7 @@ openpilot/selfdrive/ui/sunnypilot/ui_state.py                                   
 openpilot/selfdrive/ui/ui_state.py                                                     # subscribes to carStateBP, laneNudgeBP and radarTracks; a JetLink host on the port is not a chestnut nor an unknown USB device; skips an unreadable vehicle cache; a Ford's screen follows the dash brightness at night
 openpilot/selfdrive/ui/ui.py                                                           # hands frames to a phone mirroring the screen
 openpilot/selfdrive/ui/widgets/pairing_dialog.py                                       # pairing on the selected connect backend
+openpilot/sunnypilot/mads/mads.py                                                      # on a TRON Ford the lane centering button turns steering on with cruise off too
 openpilot/sunnypilot/mads/state.py                                                     # MADS pauses, not refuses, in JetLink's second after a model swap
 openpilot/sunnypilot/mapd/mapd_installer.py                                            # crash reporting
 openpilot/sunnypilot/modeld_v2/blendful.py                                             # in-lane nudge offset; aim in curves, further out in left ones, on one line and by a bare curb

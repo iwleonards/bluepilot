@@ -8,6 +8,7 @@ See the LICENSE.md file in the root directory for more details.
 from openpilot.cereal import log, custom
 
 from opendbc.car import structs
+from opendbc.car.ford.values import FordFlags
 from opendbc.car.hyundai.values import HyundaiFlags
 from openpilot.common.params import Params
 from openpilot.sunnypilot.mads.helpers import MadsSteeringModeOnBrake, read_steering_mode_param, MADS_NO_ACC_MAIN_BUTTON
@@ -47,6 +48,10 @@ class ModularAssistiveDrivingSystem:
         self.allow_always = True
     if self.CP.brand == "tesla":
       self.allow_always = True
+    # BluePilot: on a TRON Ford the lane centering button turns steering on with cruise off too, as the panda allows
+    if self.CP.brand == "ford" and self.CP.flags & FordFlags.TRON:
+      self.allow_always = True
+    # End BluePilot
 
     if self.CP.brand in MADS_NO_ACC_MAIN_BUTTON:
       self.no_main_cruise = True
