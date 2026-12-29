@@ -31,8 +31,8 @@ class BPLaneChangeHold:
   Lane_Assist_Data1 while the lane change state isn't off (opendbc/sunnypilot/car/ford/bluepilot/turn_request.py), and
   the steering column module keeps the blinker on, reported back as carState's left/rightBlinker. So:
   - the blinker no longer ends the lane change: one tap carries it through the wait (blind spot, the auto lane change
-    timer, a nudge) and the change itself, and the driver cancels by braking, signaling the other way or steering
-    against it. A wait longer than PRE_LANE_CHANGE_TIMEOUT gives up;
+    timer, a nudge) and the change itself, and the driver cancels by signaling the other way or steering against it;
+    braking neither cancels nor delays it. A wait longer than PRE_LANE_CHANGE_TIMEOUT gives up;
   - the direction is the one the driver signaled, held for the whole lane change;
   - a finished lane change ends (state off) even though the held blinker is still on, instead of starting another one.
     State off drops the request, the column module drops the blinker within a frame, and a new lane change needs a
@@ -100,7 +100,7 @@ class BPLaneChangeHold:
     other_blinker = carstate.rightBlinker if left else carstate.leftBlinker
     against = carstate.steeringPressed and ((carstate.steeringTorque < 0) if left else (carstate.steeringTorque > 0))
     timeout = self.ONE_TAP_TIMEOUT if self.one_tap else self.PRE_LANE_CHANGE_TIMEOUT
-    return self.wait > timeout or carstate.brakePressed or other_blinker or against
+    return self.wait > timeout or other_blinker or against
 
   def authorize(self, alc, blindspot_detected: bool, edge_detected: bool, dt: float) -> None:
     """Called every model frame while the lane change waits to start, after the auto lane change controller. With

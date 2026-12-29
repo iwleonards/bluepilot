@@ -113,14 +113,11 @@ class TestLaneChangeHold(OpenpilotTestCase):
     self.assertEqual(len(starts), 2)
 
   def test_driver_cancels_while_it_waits(self):
-    for name, cs in (("brake", {"brakePressed": True}),
-                     ("steering against", {"steeringPressed": True, "steeringTorque": -1.5})):
-      with self.subTest(name):
-        truck = Truck(hold=True)
-        truck.tap_stalk("left")
-        truck.run(2., leftBlindspot=True)
-        self.assertEqual(truck.run(0.5, **cs), LaneChangeState.off)
-        self.assertNotIn(LaneChangeState.laneChangeStarting, truck.states())
+    truck = Truck(hold=True)
+    truck.tap_stalk("left")
+    truck.run(2., leftBlindspot=True)
+    self.assertEqual(truck.run(0.5, steeringPressed=True, steeringTorque=-1.5), LaneChangeState.off)
+    self.assertNotIn(LaneChangeState.laneChangeStarting, truck.states())
 
   def test_other_blinker_cancels(self):
     truck = Truck(hold=True)
@@ -192,14 +189,22 @@ class TestOneTapLaneChange(OpenpilotTestCase):
     self.assertEqual(truck.DH.lane_change_state, LaneChangeState.off)
     self.assertNotIn(LaneChangeState.laneChangeStarting, truck.states())
 
-  def test_braking_cancels_the_wait(self):
+  def test_braking_neither_cancels_nor_delays_it(self):
+    for timer in (AutoLaneChangeMode.NUDGE, AutoLaneChangeMode.NUDGELESS, AutoLaneChangeMode.HALF_SECOND):
+      starts = []
+      for brake in (False, True):
+        truck = Truck(hold=True, timer=timer, one_tap=True)
+        truck.tap_stalk("left")
+        truck.run(3., brakePressed=brake)
+        self.assertIn(LaneChangeState.laneChangeStarting, truck.states())
+        starts.append(truck.states().index(LaneChangeState.laneChangeStarting))
+      self.assertEqual(*starts)
+
+  def test_braking_keeps_the_wait_for_the_blind_spot(self):
     truck = Truck(hold=True, one_tap=True)
     truck.tap_stalk("left")
-    truck.run(2., leftBlindspot=True)
-    truck.run(0.1, brakePressed=True)
-    truck.run(2., brakePressed=False, leftBlindspot=False)
-    self.assertNotIn(LaneChangeState.laneChangeStarting, truck.states())
-    self.assertEqual(truck.DH.lane_change_state, LaneChangeState.off)
+    self.assertEqual(truck.run(4., leftBlindspot=True, brakePressed=True), LaneChangeState.preLaneChange)
+    self.assertEqual(truck.run(1.2, leftBlindspot=False), LaneChangeState.laneChangeStarting)
 
   def test_a_road_edge_on_that_side_holds_it(self):
     truck = Truck(hold=True, timer=AutoLaneChangeMode.NUDGE, one_tap=True)

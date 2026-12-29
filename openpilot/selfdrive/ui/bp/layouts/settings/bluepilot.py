@@ -193,8 +193,9 @@ class BluePilotLayout(Widget):
     self._blinker_hold = toggle_item(
       lambda: tr("Hold Blinker Through Lane Change"),
       self._vehicle_note("blinker_hold", lambda: tr("One tap of the turn signal keeps the blinker on through the whole " +
-                                                    "lane change, the way BlueCruise does, instead of 3 flashes. Brake, " +
-                                                    "signal the other way or steer against it to cancel. 2025-26 F-150.")),
+                                                    "lane change, the way BlueCruise does, instead of 3 flashes. " +
+                                                    "Signal the other way or steer against it to cancel; " +
+                                                    "braking doesn't. 2025-26 F-150.")),
       initial_state=self._safe_get_bool(self._params, "BPLaneChangeBlinkerHold"),
       callback=lambda state: self._toggle_callback(state, "BPLaneChangeBlinkerHold"),
       icon=bp_list_icon("turn"),
@@ -206,8 +207,9 @@ class BluePilotLayout(Widget):
       lambda: tr("Change Lanes After One Tap"),
       self._vehicle_note("blinker_hold", lambda: tr("One tap of the turn signal is the go-ahead: if the blind spot on " +
                                                     "that side is occupied it waits, up to 30 seconds, then changes lanes " +
-                                                    "on its own a second after it clears, with no nudge. Brake, signal " +
-                                                    "the other way or steer against it to cancel. Only the blind spot " +
+                                                    "on its own a second after it clears, with no nudge. Signal " +
+                                                    "the other way or steer against it to cancel; braking " +
+                                                    "doesn't. Only the blind spot " +
                                                     "monitor decides the lane is clear: check your mirror. Needs Hold " +
                                                     "Blinker Through Lane Change.")),
       initial_state=self._safe_get_bool(self._params, "BPLaneChangeOnTap"),

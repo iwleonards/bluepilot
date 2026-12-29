@@ -3005,13 +3005,13 @@
           "key": "BPLaneChangeBlinkerHold",
           "widget": "toggle",
           "title": "[BlueCruise Emulation] Hold Blinker Through Lane Change",
-          "description": "One tap of the turn signal keeps the blinker on through the whole lane change, the way BlueCruise does, instead of 3 flashes. Brake, signal the other way or steer against it to cancel. 2025-26 F-150."
+          "description": "One tap of the turn signal keeps the blinker on through the whole lane change, the way BlueCruise does, instead of 3 flashes. Signal the other way or steer against it to cancel; braking doesn't. 2025-26 F-150."
         },
         {
           "key": "BPLaneChangeOnTap",
           "widget": "toggle",
           "title": "[BlueCruise Emulation] Change Lanes After One Tap",
-          "description": "One tap of the turn signal is the go-ahead. If the blind spot on that side is occupied it waits, up to 30 seconds, then changes lanes on its own a second after it clears, with no nudge. Brake, signal the other way or steer against it to cancel. Only the blind spot monitor decides the lane is clear, so check your mirror. Needs Hold Blinker Through Lane Change.",
+          "description": "One tap of the turn signal is the go-ahead. If the blind spot on that side is occupied it waits, up to 30 seconds, then changes lanes on its own a second after it clears, with no nudge. Signal the other way or steer against it to cancel; braking doesn't. Only the blind spot monitor decides the lane is clear, so check your mirror. Needs Hold Blinker Through Lane Change.",
           "enablement": [
             {
               "type": "param",
