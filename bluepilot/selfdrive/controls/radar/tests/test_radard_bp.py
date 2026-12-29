@@ -1,11 +1,14 @@
 import ast
 import inspect
 import unittest
+from unittest import mock
 
 import openpilot.selfdrive.controls.radard as radard
 from opendbc.car.ford.interface import CarInterface
 from opendbc.car.ford.values import CAR
 from openpilot.bluepilot.selfdrive.controls.radar import radard_bp
+from openpilot.bluepilot.selfdrive.controls.radar.lane_nudge import Output
+from openpilot.cereal import messaging
 from openpilot.common.params import Params
 from openpilot.selfdrive.ui.bp.lib.vehicle_support import canfd_radar_supported
 
@@ -50,6 +53,34 @@ class TestRadardBP(unittest.TestCase):
   def test_off_with_the_setting_off(self):
     Params().put_bool("BPLaneNudge", False, block=True)
     self.assertFalse(radard_bp.lane_nudge_enabled(CarInterface.get_non_essential_params(CAR.FORD_F_150_MK14_5)))
+
+
+class TestCameraFirst(unittest.TestCase):
+  def test_only_the_leads_run_at_realtime_priority(self):
+    """camerad and the kernel's camera work run at normal priority on this core: they wait behind anything realtime."""
+    done: list[str] = []
+    sm = mock.MagicMock()
+    sm.all_checks.return_value = True
+
+    def wait():
+      done.append('wait')
+      if done.count('wait') == 3:
+        raise KeyboardInterrupt
+    sm.update.side_effect = wait
+    nudge = mock.MagicMock()
+    nudge.return_value.update.side_effect = lambda i: done.append('nudge') or Output()
+    leads = mock.MagicMock()
+    leads.return_value.publish.side_effect = lambda pm: done.append('leads')
+    with mock.patch.object(radard_bp, 'submaster', return_value=sm), mock.patch.object(radard_bp, 'messaging', wraps=messaging) as msgs, \
+         mock.patch.object(radard_bp, 'CanBus'), mock.patch.object(radard_bp, 'MrrTracker'), mock.patch.object(radard_bp, 'LaneNudge', nudge), \
+         mock.patch.object(radard_bp, 'inputs_from_msgs'), mock.patch.object(radard, 'RadarD', leads), \
+         mock.patch('os.sched_setscheduler', side_effect=lambda *a: done.append('realtime')), \
+         mock.patch.object(radard_bp, 'drop_realtime', side_effect=lambda: done.append('normal'), create=True):
+      msgs.sub_sock, msgs.PubMaster, msgs.drain_sock_raw = mock.MagicMock(), mock.MagicMock(), mock.MagicMock(return_value=[])
+      with self.assertRaises(KeyboardInterrupt):
+        radard_bp.main(mock.MagicMock(), mock.MagicMock())
+    cycle = ['realtime', 'wait', 'leads', 'normal', 'nudge']
+    self.assertEqual(done, cycle * 2 + ['realtime', 'wait'])
 
 
 if __name__ == "__main__":

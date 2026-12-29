@@ -5,12 +5,16 @@ radarState stays as stock radard makes it, so the setting changes nothing on the
   - it is valid on stock radard's services alone (STOCK_SERVICES): the ones only the nudge reads (NUDGE_SERVICES) are
     left out of its checks, so a late carControl or modelDataV2SP can't mark it invalid and raise commIssue;
   - it is published as soon as the model frame comes in, before the radar's CAN frames are read and tracked;
-  - the process keeps the core and priority radard.main gives it.
+  - the process keeps the core radard.main gives it, and its priority until radarState is out. The nudge's work then runs
+    at normal priority: camerad and the kernel's camera work have no more than that on this core, and waited for it.
 """
+import os
+
 from openpilot.cereal import messaging
 from opendbc.car.ford.fordcan import CanBus
 from opendbc.car.ford.values import FordFlags
 from openpilot.common.params import Params
+from openpilot.common.realtime import drop_realtime
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.pandad import can_capnp_to_list
 from openpilot.bluepilot.selfdrive.controls.radar.mrr_tracker import MrrTracker
@@ -38,7 +42,7 @@ def submaster() -> messaging.SubMaster:
 
 
 def main(CP, CP_SP) -> None:
-  """Called from radard.main, after its config_realtime_process: the same core and priority as stock radard."""
+  """Called from radard.main, after its config_realtime_process: the same core as stock radard, and the same priority up to radarState."""
   import openpilot.selfdrive.controls.radard as radard
 
   bus = CanBus(CP).radar
@@ -51,14 +55,17 @@ def main(CP, CP_SP) -> None:
   nudge_enabled = False
   failed = False  # the policy raised once: logged once, and no nudge for the rest of the drive
   frame = 0
+  realtime = os.sched_getscheduler(0), os.sched_getparam(0)  # what radard.main asked for
   RD = radard.RadarD(CP, CP_SP, CP.radarDelay)
   cloudlog.warning(f"bp radard: lane nudge, raw MRR radar on bus {bus}")
 
   while True:
+    os.sched_setscheduler(0, *realtime)
     sm.update()
     # the leads first, as stock radard sends them; the nudge's work after
     RD.update(sm, sm['radarTracks'])
     RD.publish(pm)
+    drop_realtime()  # the camera first: this is 6-16 ms on a comma four, when the next frame starts on a slower model
 
     cs = sm['carState']
     reverse = str(cs.gearShifter) == 'reverse'
