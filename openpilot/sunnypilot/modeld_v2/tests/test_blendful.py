@@ -163,6 +163,20 @@ class TestBlendful(OpenpilotTestCase):
     push = drive(self.bf, 5.0, center=0.15, width=2.9, edges=(-6.0, 1.33))
     assert push[-1] > 0.02
 
+  def test_lane_line_jitter_is_smoothed_in_curves(self):
+    # sunnypilot#2223: the lines' frame-to-frame noise went straight to the wheel above 0.53 m/s^2
+    bf = Blendful()
+    k = 0.6 / 20.0 ** 2
+    drive(bf, 5.0, k=k, center=0.3)
+    raw, target = [], []
+    bf_target = bf._target
+    bf._target = lambda *a: raw.append(bf_target(*a)) or raw[-1]
+    for i in range(100):
+      drive(bf, DT_MDL, k=k, center=0.3 + 0.05 * (-1) ** i)
+      target.append(bf.smooth)
+    assert np.std(np.diff(raw)) > 0
+    assert np.std(np.diff(target)) < 0.6 * np.std(np.diff(raw))
+
   def test_keeps_off_the_left_line_in_left_curves(self):
     # F-150 left curves at 35 and 76 mph: the model cuts the inside, 0.35 m from the line with 1 m free on the right
     def push(v, k, **kw):
