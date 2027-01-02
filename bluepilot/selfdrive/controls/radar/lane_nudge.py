@@ -249,7 +249,8 @@ class LaneNudge:
     v_min = max(MIN_V_ABS, MIN_V_ABS_FRAC * inp.v_ego)
     pts = {Side.LEFT: [], Side.RIGHT: []}
     for tr in inp.tracks:
-      if not (0.0 <= tr.dRel <= MAX_D) or inp.v_ego + tr.vRel < v_min:
+      v = inp.v_ego + tr.vRel
+      if not (0.0 <= tr.dRel <= MAX_D) or v <= WALL_V:  # standing things are _walls' job
         continue
       x = tr.dRel + RADAR_TO_CAMERA
       ll = float(np.interp(x, inp.line_x, inp.left_line))
@@ -270,9 +271,10 @@ class LaneNudge:
       if side == Side.LEFT and inp.edge_stds[0] < EDGE_MAX_STD and len(inp.left_edge) == len(inp.line_x):
         if float(np.interp(x, inp.line_x, inp.left_edge)) - y > EDGE_MARGIN:
           continue
-      pts[side].append((tr.dRel, cg, ng, inp.v_ego + tr.vRel, tr.vRel, tr.trackId))
       if cg <= lw:
-        occupied[side] = True
+        occupied[side] = True  # slow traffic too: it is no threat, but the car must not move toward it
+      if v >= v_min:
+        pts[side].append((tr.dRel, cg, ng, v, tr.vRel, tr.trackId))
     for side, P in pts.items():
       if not P:
         continue

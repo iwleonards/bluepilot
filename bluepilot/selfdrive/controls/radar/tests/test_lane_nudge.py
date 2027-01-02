@@ -92,6 +92,23 @@ class TestLaneNudge(unittest.TestCase):
     out = run(LaneNudge(), 6.0, tracks=truck('right', gap=0.3), left_blindspot=True)
     assert out[-1].offset == 0.0
 
+  def test_blocked_by_slow_traffic_on_the_other_side(self):
+    # traffic under MIN_V_ABS_FRAC of our speed is no threat, but the car must not move toward it
+    for threat, other in (('right', 'left'), ('left', 'right')):
+      for mps in (2.5, 4.0, 7.0):
+        with self.subTest(threat=threat, mps=mps):
+          out = run(LaneNudge(), 6.0, tracks=truck(threat, gap=0.3) + car(other, gap=0.9, v_rel=mps - V))
+          assert out[-1].offset == 0.0 and out[-1].state == State.BLOCKED
+
+  def test_slow_traffic_alone_does_not_move_the_car(self):
+    for mps in (0.0, 2.5, 7.0):
+      with self.subTest(mps=mps):
+        assert run(LaneNudge(), 6.0, tracks=truck('right', gap=0.3, v_rel=mps - V))[-1].offset == 0.0
+
+  def test_oncoming_traffic_does_not_block(self):
+    out = run(LaneNudge(), 6.0, tracks=truck('right', gap=0.3) + car('left', gap=0.9, v_rel=-V - 20.0))
+    assert out[-1].offset > 0.2
+
   def test_blind_spot_holds_after_the_radar_loses_it_then_releases(self):
     p = LaneNudge()
     peak = run(p, 6.0, tracks=truck('right', gap=0.3))[-1].offset
@@ -207,7 +224,8 @@ class TestLaneNudge(unittest.TestCase):
     assert abs(left(1.8).offset - (1.8 - BODY_WIDTH / 2 - 0.6)) < 1e-3        # 0.6 m is kept to it
     assert left(3.0).offset == free                                           # a guardrail past the shoulder
     assert left(0.5).offset == free                                           # in our path: a bridge, not a wall
-    assert left(1.6, v_rel=-V + 5.0).offset == free                           # moving: a vehicle, not a wall
+    moving = left(1.6, v_rel=-V + 5.0)  # a vehicle, not a wall, and nothing to move toward
+    assert moving.wall_left == 99.0 and moving.offset == 0.0 and moving.state == State.BLOCKED
     # a barrier on the right does not limit a move to the left
     assert run(LaneNudge(), 8.0, tracks=truck('right', gap=1.2) + barrier(-1.6))[-1].offset == \
            run(LaneNudge(), 8.0, tracks=truck('right', gap=1.2))[-1].offset
